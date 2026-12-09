@@ -1,8 +1,12 @@
 ###############################################################################
-# Functions for initializing all data necessary for SOFTMAX_-ADVERSARIAL.
+# Entry module for drsk code. Contains functions:
+# - drsk_read_config: reads config file
+# - drsk_read_instancefile: reads instance file
+# - drsk_initialize: initializes all data for algorithm
+# - drsk_start: ENTRY POINT. Prepares data, runs the algorithm and writes cut and solution files
 #
 # Blake Sisson mbs2246@columbia.edu
-# 10/28/2026
+# 12/09/2026
 ###############################################################################
 from amplpy import AMPL
 from drsk_utils import breakexit
@@ -16,8 +20,11 @@ from drsk_separation import drsk_addMultiCuts_Greedy, drsk_addMultiCuts_quasiGre
 
 
 def drsk_read_config(log, filename):
+    '''Call parser function to read given config file'''
     return read_config(log, filename)
+
 def drsk_read_instancefile(log, filename):
+    '''Call parser function to read given instance file'''
     return read_instancefile(log, filename)
 
 
@@ -31,6 +38,36 @@ def drsk_initialize(logger,
                     cut_file_out,
                     ref_sol_file,
                     param_override_dict=None):
+    """Initilize all memory for alorithm.
+
+    Parameters
+    ----------
+    logger : DanoLogger
+        The logging object to use.
+    param_file : str
+        Parameter file path.
+    mod_file : str
+        Model file path.
+    lp_file : str
+        LP file path.
+    sol_file : str
+        Input solution file path.
+    sol_file_out : str
+        Output solution file path.
+    cut_file_in : str
+        Input cut file path.
+    cut_file_out : str
+        Output cut file path.
+    ref_sol_file : str
+        Reference solution file path.
+    param_override_dict : dict, optional
+        A dictionary of all parameter values to use instead of those in the parameter file.
+
+    Returns
+    -------
+    dict
+        A dictionary containing all data.
+    """
     alldata = {}
     log = alldata['log'] = logger
     log.joint("Initializing all data...\n")
@@ -89,21 +126,27 @@ def drsk_initialize(logger,
     alldata['struct_data']['budget'] = params['budget']                             # Constraint error budget
     alldata['struct_data']['decimal_risk_thresh'] = params['decimal_risk_thresh']   # Number of decimal places coefficients need to be considered risky
 
-    # Initialize cut data  #TODO populate dicts from cut file
-    alldata['cut_data'] = {}                                # All cut related data stored here
-    alldata['cut_data']['maxcuts'] = params['maxcuts']      # Maximum number of cuts
-    alldata['cut_data']['ncuts_add'] = params['ncuts_add']  # Number of cuts to add to Master per iteration of algorithm
-    alldata['cut_data']['cut_phiThresh'] = params['cut_phiThresh']  # Cuts whose corresponding phi max is below this percent of maxPhi are deemed insignificant
-    alldata['cut_data']['numcuts'] = 0                      # Number of cuts to use in solve
-    alldata['cut_data']['nonzero_cutweights'] = set()       # Set: (cut number, feat name) pairs with nonzero weight
-    alldata['cut_data']['cutweights'] = {}                  # Dict: (cut number, feat name) --> weight
-    alldata['cut_data']['nonzero_phiQuadWeights'] = set()   # Set: (cut number, feat name, var idx, var idx) tuples with nonzero weight
-    alldata['cut_data']['phiQuadWeights'] = {}              # Quadratic weights defining phi_i(.|z) for each cut. Dict: (cut number, feat name, var idx, var idx) --> coefficient * (1 + z)
-    alldata['cut_data']['nonzero_phiLinWeights'] = set()    # Set: (cut number, feat name, var idx) tuples with nonzero weight
-    alldata['cut_data']['phiLinWeights'] = {}               # Linear weights defining phi_i(.|z) for each cut. Dict: (cut number, feat name, var idx) --> coefficient * (1 + z)
-    alldata['cut_data']['phiConstWeights'] = {}             # Constants defining phi_i(.|z). Dict: (cut number, feature name) --> constant
-    alldata['cut_data']['phiMinusToggle'] = {}              # Toggle for whether the minus constraint is needed in phi definition for this cut and feature. Dict: (cut number, feat name, var) --> 0/1
-    if params['cut_method'] == 'greedy':                    # Define cut method to use
+    # Initialize cut data
+    if alldata['CUTFILE_in'] != 'NONE':
+        # Populate from input cutefile if provided.
+        drsk_read_cutfile(alldata, alldata['CUTFILE_in'])
+    else:
+        alldata['cut_data'] = {}                                        # All cut related data stored here
+        alldata['cut_data']['maxcuts'] = params['maxcuts']              # Maximum number of cuts
+        alldata['cut_data']['ncuts_add'] = params['ncuts_add']          # Number of cuts to add to Master per iteration of algorithm
+        alldata['cut_data']['cut_phiThresh'] = params['cut_phiThresh']  # Cuts whose corresponding phi max is below this percent of maxPhi are deemed insignificant
+        alldata['cut_data']['numcuts'] = 0                              # Number of cuts to use in solve
+        alldata['cut_data']['nonzero_cutweights'] = set()               # Set: (cut number, feat name) pairs with nonzero weight
+        alldata['cut_data']['cutweights'] = {}                          # Dict: (cut number, feat name) --> weight
+        alldata['cut_data']['nonzero_phiQuadWeights'] = set()           # Set: (cut number, feat name, var idx, var idx) tuples with nonzero weight
+        alldata['cut_data']['phiQuadWeights'] = {}                      # Quadratic weights defining phi_i(.|z) for each cut. Dict: (cut number, feat name, var idx, var idx) --> coefficient * (1 + z)
+        alldata['cut_data']['nonzero_phiLinWeights'] = set()            # Set: (cut number, feat name, var idx) tuples with nonzero weight
+        alldata['cut_data']['phiLinWeights'] = {}                       # Linear weights defining phi_i(.|z) for each cut. Dict: (cut number, feat name, var idx) --> coefficient * (1 + z)
+        alldata['cut_data']['phiConstWeights'] = {}                     # Constants defining phi_i(.|z). Dict: (cut number, feature name) --> constant
+        alldata['cut_data']['phiMinusToggle'] = {}                      # Toggle for whether the minus constraint is needed in phi definition for this cut and feature. Dict: (cut number, feat name, var) --> 0/1
+
+    # Define cut method to use
+    if params['cut_method'] == 'greedy':
         alldata['cut_data']['cut_method'] = drsk_addMultiCuts_Greedy
     elif params['cut_method'] == 'quasi-greedy':
         alldata['cut_data']['cut_method'] = drsk_addMultiCuts_quasiGreedy
@@ -111,27 +154,27 @@ def drsk_initialize(logger,
         log.joint("Invalid cut type %s\n"%params['cut_type'])
 
     # Initialize algorithm data (Note: extra greedy specific algo data defined in greedy Phi method)
-    alldata['algo_data'] = {}                                 # All algorithm related data stored here
-    alldata['algo_data']['ampl'] = AMPL()                     # AMPL object  
-    alldata['algo_data']['alpha'] = params['alpha']           # alpha value (for softmax)
-    alldata['algo_data']['phi_scale'] = params['phi_scale']   # phi scale value, for scaling phi
-    alldata['algo_data']['solver'] = params['solver']         # Solver to use
-    alldata['algo_data']['soln_vector_dict'] = {}             # Solution dcitonary: variable name --> value
-    alldata['algo_data']['all_vars'] = {}                     # Dictionary of all variables (including artifical and dummy)
-    alldata['algo_data']['Phi_L'] = 0.0                       # Phi_L variable value
-    alldata['algo_data']['Phi_max'] = 0.0                     # Phi max of current solution
-    alldata['algo_data']['cost'] = 0.0                        # Cost value in objective
-    alldata['algo_data']['iteration'] = 0                     # Iteration number
-    alldata['algo_data']['tol'] = params['tol']               # Relative convergence tolerance
-    alldata['algo_data']['maxits'] = params['maxits']         # Maximum number of iterations
-    alldata['algo_data']['PhiReduc'] = params['PhiReduc']     # Percent Phi reduction for early convergence
-    alldata['algo_data']['zerothresh'] = params['zerothresh'] # Tolerance for float to be considered zero
-    alldata['algo_data']['solve_time_limit'] = params['solve_time_limit']  # Maximum solver time limit, if reached the algorithm exits
-    alldata['algo_data']['solve_soln_limit'] = params['solve_soln_limit']  # Maximum solver solution limit, if reached the algorithm exits
-    alldata['algo_data']['soln_provided'] = 0                 # Whether an initial solution is provided
-    alldata['algo_data']['ref_soln_dict'] = {}                # Reference solution dictionary: variable name --> value (including Phi_L and Phi_max)
-    alldata['algo_data']['all_phi_data'] = {}                 # Save phi data for each z variable. Dict: zvar name --> (dictionary: maxPhi, argmax_feat, argmax_zsign, coeff)
-                                                              #                                          'sorted_zvars' --> list of zvars sorted by corresponding maxphi in descending order
+    alldata['algo_data'] = {}                                               # All algorithm related data stored here
+    alldata['algo_data']['ampl'] = AMPL()                                   # AMPL object  
+    alldata['algo_data']['alpha'] = params['alpha']                         # alpha value (for softmax)
+    alldata['algo_data']['phi_scale'] = params['phi_scale']                 # phi scale value, for scaling phi
+    alldata['algo_data']['solver'] = params['solver']                       # Solver to use
+    alldata['algo_data']['soln_vector_dict'] = {}                           # Solution dcitonary: variable name --> value
+    alldata['algo_data']['all_vars'] = {}                                   # Dictionary of all variables (including artifical and dummy)
+    alldata['algo_data']['Phi_L'] = 0.0                                     # Phi_L variable value
+    alldata['algo_data']['Phi_max'] = 0.0                                   # Phi max of current solution
+    alldata['algo_data']['cost'] = 0.0                                      # Cost value in objective
+    alldata['algo_data']['iteration'] = 0                                   # Iteration number
+    alldata['algo_data']['tol'] = params['tol']                             # Relative convergence tolerance
+    alldata['algo_data']['maxits'] = params['maxits']                       # Maximum number of iterations
+    alldata['algo_data']['PhiReduc'] = params['PhiReduc']                   # Percent Phi reduction for early convergence
+    alldata['algo_data']['zerothresh'] = params['zerothresh']               # Tolerance for float to be considered zero
+    alldata['algo_data']['solve_time_limit'] = params['solve_time_limit']   # Maximum solver time limit, if reached the algorithm exits
+    alldata['algo_data']['solve_soln_limit'] = params['solve_soln_limit']   # Maximum solver solution limit, if reached the algorithm exits
+    alldata['algo_data']['soln_provided'] = 0                               # Whether an initial solution is provided
+    alldata['algo_data']['ref_soln_dict'] = {}                              # Reference solution dictionary: variable name --> value (including Phi_L and Phi_max)
+    alldata['algo_data']['all_phi_data'] = {}                               # Save phi data for each z variable. Dict: zvar name --> (dictionary: maxPhi, argmax_feat, argmax_zsign, coeff)
+                                                                            #                                          'sorted_zvars' --> list of zvars sorted by corresponding maxphi in descending order
     if params['solve_wrapper'] == 'knitro_options':
         alldata['algo_data']['solve_wrapper'] = drsk_runSolver_knitro
     else:
@@ -144,6 +187,7 @@ def drsk_initialize(logger,
     solnlimit = alldata['algo_data']['solve_soln_limit']
     ampl.setOption('solver', solver)
     log.joint("Using solver: %s\n"%solver)
+
     # Gurobi specific options
     ampl.set_option('gurobi_auxfiles', "rc")
     sol_cmd = 'solutionlimit=' + str(solnlimit)
@@ -151,6 +195,7 @@ def drsk_initialize(logger,
     time_cmd = 'timelimit=' + str(timelimit)
     file_cmd = 'writeprob=models/model.lp'
     ampl.set_option('gurobi_options', sol_cmd + ' ' + out_cmd + ' ' + time_cmd + ' ' + file_cmd)
+    
     # Knitro specific options <-- Done inside solver wrapper
     # ampl.set_option('knitro_options', 'concurrent_solver=1 ms_enable=1 outlev=1')
     # Tell Knitro to write model to file
@@ -171,6 +216,37 @@ def drsk_start(logger,
                cut_file_out,
                ref_sol_file,
                param_override_dict=None):
+    """Wrapper for the SOFTMAX-ADVERSARIAL algorithm. ENTRY POINT for the program!
+    Prepares all data (algorithm, model, structure), runs the algorithm, and writes cut and solution files.
+    
+    Parameters
+    ----------
+    logger : DanoLogger
+        The logging object to use.
+    param_file : str
+        Parameter file path.
+    mod_file : str
+        Model file path.
+    lp_file : str
+        LP file path.
+    sol_file : str
+        Solution file path.
+    sol_file_out : str
+        Output solution file path.
+    cut_file_in : str
+        Input cut file path.
+    cut_file_out : str
+        Output cut file path.
+    ref_sol_file : str
+        Reference solution file path.
+    param_override_dict : dict, optional
+        A dictionary of all parameter values to use instead of those in the parameter file.
+        
+    Returns
+    -------
+    str
+        A string indicating the result of the algorithm.
+    """
     logger.joint("Start drsk program.\n")
     stateversion(logger)
 
@@ -192,7 +268,7 @@ def drsk_start(logger,
         # Read problem into AMPL and store problem data and risk structure
         drsk_readandstore_model(alldata)
 
-    # If lp file provided, use Gurobi to parse
+    # If lp file provided, use Gurobi to parse (FASTER!!!)
     else:
         # Read problem into AMPL
         drsk_read_model(alldata)

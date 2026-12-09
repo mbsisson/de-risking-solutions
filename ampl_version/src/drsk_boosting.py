@@ -1,13 +1,27 @@
 ###############################################################################
-# Functions for computing the boosting step of the SOFTMAX-ADVERSARIAL 
-# algorithm.
+# Function for computing the boosting step of the SOFTMAX-ADVERSARIAL algorithm.
+# - drsk_evalPhi_greedy: compute the Phi value for the current solution using the Greedy method
 #
 # Blake Sisson mbs2246@columbia.edu
-# 10/28/2026
+# 12/09/2026
 ###############################################################################
 
 
 def drsk_evalPhi_greedy(alldata, soln_vector_dict):
+    """Compute the Phi value for the current solution using the Greedy method.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    soln_vector_dict : dict
+        Dictionary mapping variable names to their current solution values.
+        
+    Returns
+    -------
+    float
+        The maximum Phi value computed for the current solution.
+    """
     log = alldata['log']
     loud = alldata['loud']
     verbose = alldata['verbose']

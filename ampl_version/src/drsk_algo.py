@@ -1,8 +1,12 @@
 ###############################################################################
 # Functions for running the main loop of SOFTMAX-ADVERSARIAL algorithm.
+# - logIteration: log the results of a single iteration
+# - logResults: log the final results of the algorithm after completion
+# - setTheta: set the Theta parameter based on the nominal solution
+# - drsk_algoLoop: THE ALGORITHM WORKFLOW. Runs the main loop of the SOFTMAX-ADVERSARIAL algorithm
 #
 # Blake Sisson mbs2246@columbia.edu
-# 10/28/2026
+# 12/09/2026
 ###############################################################################
 import math
 import time
@@ -12,6 +16,21 @@ from drsk_boosting import drsk_evalPhi_greedy
 
 
 def logIteration(log, x, cost, Phi_L, Phi_max):
+    """Log the results of a single iteration.
+    
+    Parameters
+    ----------
+    log : Log object
+        The log object to write to.
+    x : dict
+        The solution vector as a dictionary of variable names to values.
+    cost : float
+        The cost associated with the solution.
+    Phi_L : float
+        The Phi_L variable value.
+    Phi_max : float
+        The value of Phi_max.
+    """
     log.joint("  > Cost:    %g\n"%cost)
     log.joint("  > Phi_L:   %g\n"%Phi_L)
     log.joint("  > Phi_max: %g\n"%Phi_max)
@@ -29,6 +48,25 @@ def logIteration(log, x, cost, Phi_L, Phi_max):
 
 
 def logResults(alldata, iteration, elapsed_time, convergence_flag):
+    """Log the final results of the algorithm after completion.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    iteration : int
+        The number of iterations completed.
+    elapsed_time : float
+        The total elapsed time of the algorithm.
+    convergence_flag : int
+        Flag indicating the reason for convergence (0 = max iterations, 1 = relative tolerance, 2 = reduced Phi_max).
+    
+    
+    Returns
+    -------
+    str
+        A string summarizing the results of the algorithm.
+    """
     log = alldata['log']
     result_str = ""
 
@@ -76,6 +114,17 @@ def logResults(alldata, iteration, elapsed_time, convergence_flag):
 
 
 def setTheta(alldata, cost_0, Phi_max_0):
+    """Set the Theta parameter based on the nominal solution.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    cost_0 : float
+        The cost associated with the nominal solution.
+    Phi_max_0 : float
+        The Phi_max value associated with the nominal solution.
+    """
     log = alldata['log']
     lam_hi = alldata['prob_data']['lam_hi']
     lam_lo = alldata['prob_data']['lam_lo']
@@ -85,6 +134,18 @@ def setTheta(alldata, cost_0, Phi_max_0):
 
 
 def drsk_algoLoop(alldata):
+    """Run the main loop of the SOFTMAX-ADVERSARIAL algorithm.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    
+    Returns
+    -------
+    str
+        A string summarizing the results of the algorithm.
+    """
     retcode = 0
     log = alldata['log']
     relative_tol = alldata['algo_data']['tol']
@@ -153,6 +214,7 @@ def drsk_algoLoop(alldata):
         logIteration(log, x, cost, Phi_L, Phi_max)
         converge_flag = 2
 
+    # Terminate if solver takes too long
     if solvecode:
         log.joint("STOP: solver taking too long\n")
         return 'Solver takes too long\n'
@@ -214,6 +276,7 @@ def drsk_algoLoop(alldata):
             converge_flag = 2
             break
 
+        # Terminate if solver takes too long
         if solvecode:
             log.joint("STOP: solver taking too long\n")
             retcode = 1

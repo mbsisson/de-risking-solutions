@@ -1,17 +1,17 @@
 ###############################################################################
-# Functions for handling file reading and writing:
-#   - reading configuration file
-#   - reading parameter file
-#   - reading instance file
-#   - reading solution file
-#   - reading cut file
-#   - writing all data
-#   - writing cut modfile
-#   - writing cut file
-#   - writing solution files
+# Functions for handling file I/O. Functions include:
+#   - read_config: reads configuration file
+#   - read_paramfile: reads parameter file
+#   - read_instancefile: reads instance file
+#   - read_solfile: reads solution file
+#   - read_cutfile: reads cut file
+#   - write_alldata: writes all data to JSON file
+#   - write_cutmodfile: writes cut model file
+#   - write_cutfile: writes cut file
+#   - write_solfile: writes solution file
 #
 # Blake Sisson mbs2246@columbia.edu
-# 10/28/2026
+# 12/09/2026
 ###############################################################################
 import sys
 import json
@@ -20,7 +20,20 @@ from drsk_utils import breakexit
 
 
 def read_config(log, filename):
-    '''Read settings from configuration file'''
+    """Read settings from configuration file
+    
+    Parameters
+    ----------
+    log : danoLogger
+        Logger object for logging messages.
+    filename : str
+        Path to the configuration file.
+        
+    Returns
+    -------
+    config_data : dict
+        Dictionary containing configuration settings.
+    """
     log.joint("Reading configuration file " + filename + "...\n")
 
     try:
@@ -86,7 +99,20 @@ def read_config(log, filename):
 
 
 def drsk_read_paramfile(log, filename):
-    '''Read parameters from file into local dictionary and return it'''
+    """Read parameters from file into local dictionary and return it.
+    
+    Parameters
+    ----------
+    log : danoLogger
+        Logger object for logging messages.
+    filename : str
+        Path to the parameter file.
+        
+    Returns
+    -------
+    dict
+        Dictionary containing parameter settings.
+    """
     log.joint("Reading parameter file " + filename + " ...\n")
     params = {}
 
@@ -214,7 +240,20 @@ def drsk_read_paramfile(log, filename):
 
 
 def read_instancefile(log, filename):
-    '''Read instances from file and return list of ids'''
+    """Read instance file and return the instance name and list of instance ids.
+    
+    Parameters
+    ----------
+    log : danoLogger
+        Logger object for logging messages.
+    filename : str
+        Path to the instance file.
+        
+    Returns
+    -------
+    tuple
+        A tuple containing the instance name and a list of instance ids.
+    """
     log.joint("Reading instance file " + filename + " ...\n")
     try:
         f = open(filename, "r")
@@ -244,7 +283,20 @@ def read_instancefile(log, filename):
 
 
 def drsk_read_solfile(log, filename):
-    '''Read solutions from file and return dictionary mapping var names to value'''
+    """Read solutions from file and return dictionary mapping var names to value.
+        
+    Parameters
+    ----------
+    log : danoLogger
+        Logger object for logging messages.
+    filename : str
+        Path to the solution file.
+        
+    Returns
+    -------
+    tuple
+        A tuple containing the objective value and a dictionary mapping variable names to their values.
+    """
     log.joint("Reading solution from file " + filename + " ...\n")
 
     try:
@@ -279,6 +331,15 @@ def drsk_read_solfile(log, filename):
 
 
 def drsk_read_cutfile(alldata, filename):
+    """Read cut file and populate alldata with cut information.
+    
+    Parameters
+    ----------
+    log : danoLogger
+        Logger object for logging messages.
+    filename : str
+        Path to the cut file.
+    """
     log = alldata['log']
     log.joint("Reading cut file: " + filename + " ...\n")
 
@@ -384,7 +445,15 @@ def drsk_read_cutfile(alldata, filename):
 
 
 def drsk_write_alldata(alldata, filename):
-    '''Writing alldata to given file'''
+    """Write alldata to a JSON file, excluding non-serializable items.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary containing all data.
+    filename : str
+        Path to the JSON file.
+    """
     log = alldata['log']
     log.joint("Writing alldata to file " + filename + " ...\n")
 
@@ -409,6 +478,17 @@ def drsk_write_alldata(alldata, filename):
 
 
 def drsk_write_cutmodfile(log, org_modfile, ampl):
+    """Write the cut model to a new modfile in a cuts directory.
+    
+    Parameters
+    ----------
+    log : danoLogger
+        Logger object for logging messages.
+    org_modfile : str
+        Path to the original model file.
+    ampl : object
+        AMPL object used to export the model.
+    """
     # Get path of new file
     directory_path = Path(org_modfile).parent
     base_name = Path(org_modfile).name
@@ -426,6 +506,15 @@ def drsk_write_cutmodfile(log, org_modfile, ampl):
 
 
 def drsk_write_cutfile(alldata, filename):
+    """Write cut data to a cut file.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary containing all data.
+    filename : str
+        Path to the cut file to be written.
+    """
     log = alldata['log']
     log.joint("Writing cut file: " + filename + " ...\n")
 
@@ -510,7 +599,15 @@ def drsk_write_cutfile(alldata, filename):
 
 
 def drsk_write_solfile(alldata, filename):
-    '''Write solution to given file'''
+    """Write solution data to a solution file.
+
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary containing all data.
+    filename : str
+        Path to the solution file to be written.
+    """
     log = alldata['log']
     soln_dict = alldata['algo_data']['soln_vector_dict']
     objvar = alldata['algo_data']['cost']

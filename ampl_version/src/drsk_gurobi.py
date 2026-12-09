@@ -1,8 +1,12 @@
 ###############################################################################
-# Functions for storing constraint and risk structure data using Gurobi
+# Functions for storing constraint and risk structure data using Gurobi.
+# - drsk_store_model: read and store problem and structure data from LP file
+# - drsk_storelinearconstraints: store linear constraint data from Gurobi model
+# - drsk_storequadconstraints: store quadratic constraint data from Gurobi model
+# - store_risky_instance: helper function for storing risky coefficient instances in structure data
 #
 # Blake Sisson mbs2246@columbia.edu
-# 10/16/2026
+# 12/09/2026
 ###############################################################################
 import sys
 import gurobipy as gp
@@ -10,6 +14,24 @@ from decimal import Decimal
 
 
 def store_risky_instance(log, loud, structure, coeff, constr_name, degree, var_nomial):
+    """Helper function for storing a risky coefficient instance in the structure data.
+    
+    Parameters
+    ----------
+    log : object
+        Logging object for output messages.
+    loud : bool
+        Flag indicating whether to print detailed logs.
+    structure : dict
+        Dictionary containing the structure data, including risky coefficients.
+    coeff : float
+        The coefficient value to be stored.
+    constr_name : str
+        The name of the constraint where the coefficient appears.
+    degree : str
+        The degree of the term ('linear' or 'quad').
+    var_nomial : str or tuple
+        The variable name (for linear) or a tuple of variable names (for quadratic) associated"""
     unsigned_coeff = abs(coeff)
     sign = 1 if coeff > 0.0 else -1
     
@@ -44,7 +66,12 @@ def store_risky_instance(log, loud, structure, coeff, constr_name, degree, var_n
 # =============================================================================
 
 def drsk_store_model(alldata):
-    '''Store all constraints data (both linear and quadratic) for LP'''
+    """Store all model data (both linear and quadratic) for LP.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data."""
     retcode = 0
     log = alldata['log']    
     log.joint('Now storing LP data.\n')
@@ -66,8 +93,12 @@ def drsk_store_model(alldata):
 
 
 def drsk_storequadconstraints(alldata):
-    '''Store all data for quadratic constraints'''
-    retcode = 0
+    """Store all data for quadratic constraints.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data."""
     log = alldata['log']
     loud = alldata['loud']
     gurobimodel = alldata['prob_data']['gurobimodel']
@@ -136,13 +167,16 @@ def drsk_storequadconstraints(alldata):
 
         if loud: log.joint('  - Read constraint %s. Feature=%d. Sense=%s. RHS=%g. inf-norm=%g. 1-norm=%g.\n'%(Qconstr.QCName, qc['isfeature'], qc['sense'], qc['RHS'], qc['coeff_inf-norm'], qc['coeff_1-norm']))
 
-    return retcode 
 
-
-def drsk_storelinearconstraints(alldata, loud=False):
-    '''Store all data for linear constraints'''
-    retcode = 0
+def drsk_storelinearconstraints(alldata):
+    """Store all data for linear constraints.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data."""
     log = alldata['log']
+    loud = alldata['loud']
     gurobimodel = alldata['prob_data']['gurobimodel']
 
     constrs = gurobimodel.getConstrs()
@@ -186,5 +220,3 @@ def drsk_storelinearconstraints(alldata, loud=False):
             alldata['struct_data']['features'].append(constr.constrName)
 
         if loud: log.joint('  - Read constraint %s. Feature=%d. Sense=%s. RHS=%g. inf-norm=%g. 1-norm=%g.\n'%(constr.constrName, lc['isfeature'], lc['sense'], lc['RHS'], lc['coeff_inf-norm'], lc['coeff_1-norm']))
-
-    return retcode

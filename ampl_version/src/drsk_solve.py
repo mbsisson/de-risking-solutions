@@ -1,14 +1,28 @@
 ###############################################################################
-# Functions for solving model with chosen solver
+# Functions for solving model with chosen solver.
+# - drsk_set_soln: set the solution in the AMPL model based on provided solution vector
+# - drsk_check_soln: check the solution for violations of constraints and log results
+# - drsk_runSolver: run the solver on the AMPL model
+# - drsk_runSolver_knitro: run the solver on the AMPL model with different Knitro configurations (not finished)
+# - drsk_solve_model: solve the model using the specified solver and store the solution
 #
 # Blake Sisson mbs2246@columbia.edu
-# 11/10/2026
+# 12/09/2026
 ###############################################################################
 import time
 import math
 from drsk_ampl import drsk_store_vars, drsk_set_vars
 
 def drsk_set_soln(alldata, soln_vector_dict):
+    """Set the solution in the AMPL model based on the provided solution vector dictionary.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    soln_vector_dict : dict
+        Dictionary containing variable names as keys and their corresponding solution values.
+    """
     log = alldata['log']
     loud = alldata['loud']
     ampl = alldata['algo_data']['ampl']
@@ -34,6 +48,13 @@ def drsk_set_soln(alldata, soln_vector_dict):
 
 
 def drsk_check_soln(alldata):
+    """Check the solution for violations of constraints and log the results.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    """
     log = alldata['log']
     ampl = alldata['algo_data']['ampl']
     constraints = alldata['prob_data']['constraints']
@@ -53,11 +74,26 @@ def drsk_check_soln(alldata):
 
 
 def drsk_runSolver(alldata):
+    """Run the solver on the AMPL model.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    """
     ampl = alldata['algo_data']['ampl']
     ampl.solve()
 
 
 def drsk_runSolver_knitro(alldata):
+    """Run the solver on the AMPL model with different Knitro configurations.
+    TODO: not finished.
+        
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    """
     log = alldata['log']
     ampl = alldata['algo_data']['ampl']
 
@@ -105,6 +141,18 @@ def drsk_runSolver_knitro(alldata):
 
 
 def drsk_solve_model(alldata):
+    """Solve the model using the specified solver and store the solution.
+        
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+
+    Returns
+    -------
+    retcode : int
+        Return code indicating the result of the solve (0 for success, 1 for time limit reached).
+    """
     retcode = 0
 
     log = alldata['log']

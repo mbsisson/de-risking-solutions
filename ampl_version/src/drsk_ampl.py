@@ -1,10 +1,14 @@
 ###############################################################################
 # Functions for interacting with AmplPy:
-#   - parsing modfile and storing problem and structure data
-#   - saving and setting ampl variables
+# - drsk_store_vars: parsing modfile and storing problem and structure data
+# - drsk_set_vars: saving and setting ampl variables
+# - parse_ampl_constraint: parsing an expanded AMPL constraint expression into linear/quadratic polynomial data and extracting risky coefficient structure
+# - drsk_readandstore_model: read and store problem and structure data from modfile
+# - drsk_read_model: read problem into AMPL
+# - drsk_init_cuts: add cut parameters, sets, variables, constraints, and objective term to AMPL model, and write resulting model to new file with '_cuts' appended to name
 #
 # Blake Sisson mbs2246@columbia.edu
-# 11/10/2026
+# 12/09/2026
 ###############################################################################
 import re
 import sympy as sp
@@ -15,6 +19,13 @@ from drsk_filemanager import drsk_write_cutmodfile
 def drsk_store_vars(alldata, var_dict={}):
     """
     Save all AMPL variable values into a Python dictionary.
+
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    var_dict : dict, optional
+        Dictionary to store variable values. If not provided, a new dictionary is created.
 
     Returns
     -------
@@ -43,10 +54,15 @@ def drsk_store_vars(alldata, var_dict={}):
 
 def drsk_set_vars(alldata, var_dict):
     """
-    Restore variable values from a dictionary produced by
-    drsk_store_vars().
-
+    Restore variable values from a dictionary produced by drsk_store_vars().
     Variables or indices absent from the dictionary are left unchanged.
+
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    var_dict : dict, optional
+        Dictionary to store variable values. If not provided, a new dictionary is created.
     """
     ampl = alldata['algo_data']['ampl']
 
@@ -76,16 +92,10 @@ def parse_ampl_constraint(alldata, expression, constr_name):
     ----------
     alldata : dic
         Dictionary of all data
-
     expression : str
         Expanded AMPL constraint, e.g.
             "x5^2 - 2*x8*x5 + x8^2 >= 9.143040659"
-
-    variables : list
-        List of all variables of problem.
-        Effectively a 'word bank' and tracks variable indices
-
-    name : str
+    constr_name : str
         Constraint name, used only for error messages.
 
     Returns
@@ -304,7 +314,13 @@ def parse_ampl_constraint(alldata, expression, constr_name):
 
 
 def drsk_readandstore_model(alldata):
-    '''read and store for modfile without cut modifications'''
+    """Read and store model data from AMPL.
+
+    Parameters
+    ----------
+    alldata : dic
+        Dictionary of all data
+    """
     log = alldata['log'] 
     loud = alldata['loud']
     ampl = alldata['algo_data']["ampl"]
@@ -358,7 +374,13 @@ def drsk_readandstore_model(alldata):
 
 
 def drsk_read_model(alldata):
-    '''read problem into AMPL'''
+    """Read problem into AMPL.
+    
+    Parameters
+    ----------
+    alldata : dic
+        Dictionary of all data
+    """
     log = alldata['log']
     ampl = alldata['algo_data']["ampl"]
 
@@ -389,10 +411,14 @@ def drsk_read_model(alldata):
 
 
 def drsk_init_cuts(alldata):
-    '''
-    Add cut parameters, sets, variables, constraints, and objective term to AMPL model,
-    and write resulting model to new file with '_cuts' appended to name.
-    '''
+    """Add cut parameters, sets, variables, constraints, and objective term to AMPL model,
+        and write resulting model to new file with '_cuts' appended to name.
+        
+    Parameters
+    ----------
+    alldata : dic
+        Dictionary of all data
+    """
     log = alldata['log'] 
     loud = alldata['loud']
     ampl = alldata['algo_data']["ampl"]

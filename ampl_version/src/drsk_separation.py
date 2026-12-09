@@ -1,13 +1,34 @@
 ###############################################################################
-# Functions for computing the separation step of the SOFTMAX-ADVERSARIAL 
-# algorithm.
+# Functions for computing the separation step of the SOFTMAX-ADVERSARIAL algorithm.
+# - get_phi_scale: compute the scale value for phi based on the parameter setting
+# - define_phi_constraints: add constraints defining phi for a given feature and z variable
+# - drsk_addCut_greedy: add a single Greedy cut for a given feature and z variable
+# - drsk_addCut_quasiGreedy: add a single Quasi-Greedy cut for a given set of features and z variable
+# - drsk_addMultiCuts_greedy: add multiple Greedy cuts for the top z variables based on their corresponding phi values
+# - drsk_addMultiCuts_quasiGreedy: add multiple Quasi-Greedy cuts for the top z variables based on their corresponding phi values
 #
 # Blake Sisson mbs2246@columbia.edu
-# 10/28/2026
+# 12/09/2026
 ###############################################################################
 import math
 
 def get_phi_scale(alldata, log, constraint_data):
+    """Set the phi scale value based on the parameter setting.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    log : object
+        Logging object for output messages.
+    constraint_data : dict
+        Dictionary containing the data for the given constraint.
+
+    Returns
+    -------
+    float
+        The scale value for phi, based on the parameter setting.
+    """
     phi_scale = 1.0
 
     if alldata['algo_data']['phi_scale'] == 'percent_violation':
@@ -21,7 +42,21 @@ def get_phi_scale(alldata, log, constraint_data):
 
 
 def define_phi_constraints(alldata, cutnum, feat_name, argmax_coeff, argmax_zsign):
-    '''Add constraints defining phi for the given feature (feat_name) and z variable (determined by coeff and zsign)'''
+    """Add constraints defining phi for the given feature (feat_name) and z variable (determined by coeff and zsign).
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    cutnum : int
+        The cut number for the current cut being added.
+    feat_name : str
+        The name of the feature (constraint) for which phi is being defined.
+    argmax_coeff : float
+        The coefficient value associated with the z variable for this cut.
+    argmax_zsign : int
+        The sign of the z variable for this cut (+1 or -1).
+    """
     log = alldata['log']
     loud = alldata['loud']
     verbose = alldata['verbose']
@@ -104,6 +139,19 @@ def define_phi_constraints(alldata, cutnum, feat_name, argmax_coeff, argmax_zsig
 
 
 def drsk_addCut_greedy(alldata, argmax_feat, argmax_coeff, argmax_zsign):
+    """Add a single Greedy cut for the given feature (argmax_feat) and z variable (determined by coeff and zsign).
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    argmax_feat : str
+        The name of the feature (constraint) for which the cut is being added.
+    argmax_coeff : float
+        The coefficient value associated with the z variable for this cut.
+    argmax_zsign : int
+        The sign of the z variable for this cut (+1 or -1).
+    """
     log = alldata['log']
 
     # Increment cut number
@@ -127,6 +175,19 @@ def drsk_addCut_greedy(alldata, argmax_feat, argmax_coeff, argmax_zsign):
 
 
 def drsk_addCut_quasiGreedy(alldata, phis, argmax_coeff, argmax_zsign):
+    """Add a single Quasi-Greedy cut for the given set of features (phis) and z variable (determined by coeff and zsign).
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    phis : dict
+        Dictionary of features (constraint names) and their corresponding phi values for which the cut is being added.
+    argmax_coeff : float
+        The coefficient value associated with the z variable for this cut.
+    argmax_zsign : int
+        The sign of the z variable for this cut (+1 or -1).
+    """
     log = alldata['log']
     loud = alldata['loud']
 
@@ -138,12 +199,10 @@ def drsk_addCut_quasiGreedy(alldata, phis, argmax_coeff, argmax_zsign):
     nonzero_cutweights = alldata['cut_data']['nonzero_cutweights']
     cutweights = alldata['cut_data']['cutweights']
 
-    # Compute sum of exponents (exclude zero phis)
+    # Compute sum of exponents
     alpha = alldata['algo_data']['alpha']
     sum_exp = 0.0
     for phi in phis.values():
-        if phi == 0:
-            continue
         sum_exp += math.exp(alpha * phi)
 
     # 1. Compute and set cut weights (skip zero weights)
@@ -175,6 +234,13 @@ def drsk_addCut_quasiGreedy(alldata, phis, argmax_coeff, argmax_zsign):
 
 
 def drsk_addMultiCuts_Greedy(alldata):
+    """Add multiple Greedy cuts based on the sorted z variables and their corresponding phi values.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    """
     log = alldata['log']
     loud = alldata['loud']
     log.joint("Adding multiple Greedy cuts...\n")
@@ -216,6 +282,13 @@ def drsk_addMultiCuts_Greedy(alldata):
 
 
 def drsk_addMultiCuts_quasiGreedy(alldata):
+    """Add multiple Quasi-Greedy cuts based on the sorted z variables and their corresponding phi values.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    """
     log = alldata['log']
     loud = alldata['loud']
     log.joint("Adding multiple Quasi-Greedy cuts...\n")
