@@ -2,11 +2,12 @@
 # Functions for running the main loop of SOFTMAX-ADVERSARIAL algorithm.
 # - logIteration: log the results of a single iteration
 # - logResults: log the final results of the algorithm after completion
-# - setTheta: set the Theta parameter based on the nominal solution
+# - setTheta_withLambdas: set the Theta parameter based on the nominal solution using the full formula
+# - setTheta: set the Theta parameter based on the nominal solution using the shortened formula
 # - drsk_algoLoop: THE ALGORITHM WORKFLOW. Runs the main loop of the SOFTMAX-ADVERSARIAL algorithm
 #
 # Blake Sisson mbs2246@columbia.edu
-# 12/09/2026
+# 12/10/2026
 ###############################################################################
 import math
 import time
@@ -118,8 +119,10 @@ def logResults(alldata, iteration, elapsed_time, convergence_flag):
     return result_str
 
 
-def setTheta(alldata, cost_0, Phi_max_0):
-    """Set the Theta parameter based on the nominal solution.
+def setTheta_withLambdas(alldata, cost_0, Phi_max_0):
+    """Set the Theta parameter based on the nominal solution, using the full formula:
+    (cost_0 / Phi_max_0) * (xi / (lam_hi - lam_lo)).
+    Note: Phi_max_0 expected to be non-zero, otherwise the algorithm should have terminated.
     
     Parameters
     ----------
@@ -134,7 +137,27 @@ def setTheta(alldata, cost_0, Phi_max_0):
     lam_hi = alldata['prob_data']['lam_hi']
     lam_lo = alldata['prob_data']['lam_lo']
     xi = alldata['prob_data']['xi']
-    alldata['prob_data']['Theta'] = ((1 + abs(cost_0)) / (1 + Phi_max_0)) * (xi / (lam_hi - lam_lo))
+    alldata['prob_data']['Theta'] = ((abs(cost_0)) / (Phi_max_0)) * (xi / (lam_hi - lam_lo))
+    log.joint('Set Theta to %g\n'%alldata['prob_data']['Theta'])
+
+
+def setTheta(alldata, cost_0, Phi_max_0):
+    """Set the Theta parameter based on the nominal solution, using the shortened formula:
+    (cost_0 / Phi_max_0) * sqrt(xi)
+    Note: Phi_max_0 expected to be non-zero, otherwise the algorithm should have terminated.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    cost_0 : float
+        The cost associated with the nominal solution.
+    Phi_max_0 : float
+        The Phi_max value associated with the nominal solution.
+    """
+    log = alldata['log']
+    sqrt_xi = alldata['prob_data']['sqrt_xi']
+    alldata['prob_data']['Theta'] = ((abs(cost_0)) / (Phi_max_0)) * sqrt_xi
     log.joint('Set Theta to %g\n'%alldata['prob_data']['Theta'])
 
 
@@ -191,10 +214,6 @@ def drsk_algoLoop(alldata):
     Phi_max = drsk_evalPhi_greedy(alldata, x)
     if alldata['breakpoints']: breakexit('Completed boosting step: evaluated Phi and stored z')
 
-    # Set Theta using nominal solution if Theta set to auto
-    if alldata['prob_data']['autoTheta']:
-        setTheta(alldata, cost, Phi_max)
-
     # Store iteration
     end_iter_time = time.time()
     alldata['algo_data'][iteration]['cost'] = cost
@@ -235,6 +254,11 @@ def drsk_algoLoop(alldata):
     log.joint("Did NOT converge: add cut\n")
     cut_method(alldata)
     if alldata['breakpoints']: breakexit('Computed cut. Run next iteration?')
+
+
+    # Set Theta using nominal solution if Theta set to auto
+    if alldata['prob_data']['autoTheta']:
+        setTheta(alldata, cost, Phi_max)
 
 
     ###### Algorithm loop ######

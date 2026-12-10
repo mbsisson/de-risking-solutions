@@ -1,14 +1,14 @@
 ###############################################################################
 # Functions for handling file I/O. Functions include:
-#   - read_config: reads configuration file
-#   - read_paramfile: reads parameter file
-#   - read_instancefile: reads instance file
-#   - read_solfile: reads solution file
-#   - read_cutfile: reads cut file
-#   - write_alldata: writes all data to JSON file
-#   - write_cutmodfile: writes cut model file
-#   - write_cutfile: writes cut file
-#   - write_solfile: writes solution file
+#   - drsk_read_config: reads configuration file
+#   - drsk_read_paramfile: reads parameter file
+#   - drsk_read_instancefile: reads instance file
+#   - drsk_read_solfile: reads solution file
+#   - drsk_read_cutfile: reads cut file
+#   - drsk_write_alldata: writes all data to JSON file
+#   - drsk_write_cutmodfile: writes cut model file
+#   - drsk_write_cutfile: writes cut file
+#   - drsk_write_solfile: writes solution file
 #
 # Blake Sisson mbs2246@columbia.edu
 # 12/09/2026
@@ -19,7 +19,7 @@ from pathlib import Path
 from drsk_utils import breakexit
 
 
-def read_config(log, filename):
+def drsk_read_config(log, filename):
     """Read settings from configuration file
     
     Parameters
@@ -163,6 +163,8 @@ def drsk_read_paramfile(log, filename):
                 lam_lo = float(thisline[1])
             elif word == 'xi':
                 xi = float(thisline[1])
+            elif word == 'sqrt_xi':
+                sqrt_xi = float(thisline[1])
             elif word == 'budget':
                 budget = float(thisline[1])
             elif word == 'phi_scale':
@@ -212,6 +214,7 @@ def drsk_read_paramfile(log, filename):
               ('lam_hi', lam_hi),
               ('lam_lo', lam_lo),
               ('xi', xi),
+              ('sqrt_xi', sqrt_xi),
               ('budget', budget),
               ('phi_scale', phi_scale),
               ('alpha', alpha),
@@ -239,7 +242,7 @@ def drsk_read_paramfile(log, filename):
     return params
 
 
-def read_instancefile(log, filename):
+def dsrk_read_instancefile(log, filename):
     """Read instance file and return the instance name and list of instance ids.
     
     Parameters

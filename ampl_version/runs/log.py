@@ -2,8 +2,11 @@ import sys
 import time
 from socket import gethostname
 
-#this class handles logging
 class danoLogger:
+  """Custom logger class.
+  
+  author: Daniel Bienstock.
+  """
   def __init__(self, logfilename):
     self.logfile = open(logfilename,"w")
     self.screen = 1
@@ -11,8 +14,6 @@ class danoLogger:
     localtime= time.asctime(time.localtime(time.time()))
     self.joint("Starting log: %s.\n" % localtime)
     self.joint("Running on: " + gethostname() + ".\n\n")
-   
-
 
   def closelog(self):
     localtime= time.asctime(time.localtime(time.time()))
@@ -51,9 +52,4 @@ class danoLogger:
     self.log = self.screen = 1
     self.joint(stuff + "\n")
     self.closelog()
-    sys.exit("\nquitting\n")    
-     
-#some functions for output
-
-
-
+    sys.exit("\nquitting\n")

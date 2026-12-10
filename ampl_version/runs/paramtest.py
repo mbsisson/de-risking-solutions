@@ -1,6 +1,5 @@
 import sys
 import os
-import numpy as np
 from datetime import datetime
 from log import danoLogger
 

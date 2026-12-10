@@ -11,7 +11,7 @@ from drsk_main import drsk_start, drsk_read_config
 
 
 if __name__ == "__main__":
-    '''Get arguments and call drsk '''
+    '''Get arguments and call drsk'''
     if len(sys.argv) < 2:
         sys.exit('usage: run.py configfile')
 
