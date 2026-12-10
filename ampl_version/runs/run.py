@@ -7,7 +7,7 @@ from log import danoLogger
 module_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../src'))
 sys.path.insert(0, module_path)
 
-from drsk_main import drsk_start, drsk_read_config
+from drsk_main import drsk_run, drsk_read_config
 
 
 if __name__ == "__main__":
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     ref_sol_file = data['REFSOLFILE']
 
     # Call drsk
-    drsk_start(log,
+    drsk_run(log,
                param_file,
                mod_file,
                lp_file,

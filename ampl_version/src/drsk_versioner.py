@@ -3,4 +3,4 @@
 ###############################################################################
 
 def stateversion(log):
-    log.joint('<Version 2026.Dec.10.154100@jasper>\n')
+    log.joint('<Version 2026.Dec.10.173100@jasper>\n')

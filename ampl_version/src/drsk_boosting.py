@@ -70,16 +70,14 @@ def drsk_evalPhi_greedy(alldata, soln_vector_dict):
                 if verbose: log.joint("      DEBUG:  + const = %g\n"%constr_dict['constant'])
                 # Linear terms
                 for v, c in constr_dict['lin_terms'].items():
-                    if v == 'objvar':
-                        print('PRoblem: ', v, c)
-                    v_val = soln_vector_dict[v]
+                    v_val = soln_vector_dict.get(v, 0.0)
                     new_term = c * v_val
                     lhs += new_term
                     if verbose: log.joint("      DEBUG:  + c * %s = %g * %g = %g\n"%(v, c, v_val, new_term))
                 # Quadratic terms
                 for v_tuple, c in constr_dict['quad_terms'].items():
                     v1, v2 = v_tuple[0], v_tuple[1]
-                    v1_val, v2_val = soln_vector_dict[v1], soln_vector_dict[v2]
+                    v1_val, v2_val = soln_vector_dict.get(v1, 0.0), soln_vector_dict.get(v2, 0.0)
                     new_term = c * v1_val * v2_val
                     lhs += new_term
                     if verbose: log.joint("      DEBUG:  + c * %s * %s = %g * %g * %g = %g\n"%(v1, v2, c, v1_val, v2_val, new_term))
@@ -92,11 +90,11 @@ def drsk_evalPhi_greedy(alldata, soln_vector_dict):
             for degree, var, sign in constr_instance_list:
                 if degree == 'quad':
                     v1, v2 = var[0], var[1]
-                    v1_val, v2_val = soln_vector_dict[v1], soln_vector_dict[v2]
+                    v1_val, v2_val = soln_vector_dict.get(v1, 0.0), soln_vector_dict.get(v2, 0.0)
                     error_term += sign * v1_val * v2_val
                     if verbose: log.joint("      DEBUG:  + sign * coeff * budget * %s * %s = %d * %g * %g * %g * %g\n"%(v1, v2, sign, coeff, budget, v1_val, v2_val))
                 else:  #linear
-                    var_val = soln_vector_dict[var]
+                    var_val = soln_vector_dict.get(var, 0.0)
                     error_term += sign * var_val
                     if verbose: log.joint("      DEBUG:  + sign * coeff * budget * %s = %d * %g * %g * %g\n"%(var, sign, coeff, budget, var_val))
             error_term *= coeff * budget  #save repetitive multiplcation for last

@@ -200,7 +200,7 @@ def drsk_solve_model(alldata):
         soln_vector_dict[v] = ampl.get_value(v)
 
         # Log nonzero values
-        if math.fabs(soln_vector_dict[v]) > 1e-8:
+        if math.fabs(soln_vector_dict[v]) > alldata['algo_data']['zerothresh']:
             log.joint('  %s = %g\n'%(v, soln_vector_dict[v]))
             count += 1
     log.joint(str(count) + " nonzero variables in solution\n\n")

@@ -16,7 +16,7 @@ from drsk_solve import drsk_solve_model, drsk_set_soln, drsk_check_soln
 from drsk_boosting import drsk_evalPhi_greedy
 
 
-def logIteration(log, x, cost, Phi_L, Phi_max):
+def logIteration(log, x, cost, Phi_L, Phi_max, zerothresh=1e-8):
     """Log the results of a single iteration.
     
     Parameters
@@ -38,7 +38,7 @@ def logIteration(log, x, cost, Phi_L, Phi_max):
     log.joint("  Solution:\n")
     count = 0
     for var_name, var_val in x.items():
-        if math.fabs(var_val) > 1e-8:
+        if math.fabs(var_val) > zerothresh:
             count += 0
             log.joint("    %s = %g\n"%(var_name, var_val))
             if count >= 20:
@@ -196,7 +196,7 @@ def drsk_algoLoop(alldata):
     # Solve
     if alldata['algo_data']['soln_provided']:
         # Solution already stored in memory, tell ampl what it is
-        drsk_set_soln(alldata, alldata['algo_data']['soln_vector_dict'])
+        drsk_set_soln(alldata, alldata['algo_data']['init_soln_dict'])
         solvecode = 0
         if alldata['breakpoints']: breakexit('Set solution to the one provided')
 
@@ -223,19 +223,19 @@ def drsk_algoLoop(alldata):
 
     # Log progress
     log.joint("Completed iteration %d\n"%iteration)
-    logIteration(log, x, cost, Phi_L, Phi_max)
+    logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
     if alldata['breakpoints']: breakexit('Iteration results')
 
     # Convergence check
     if Phi_max <= zerothresh or (Phi_max - Phi_L) / Phi_max <= relative_tol:
         log.joint("CONVERGED: achieved relative tolerance\n")
-        logIteration(log, x, cost, Phi_L, Phi_max)
+        logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
         converge_flag = 1
 
     # Early convergence check
     if Phi_max <= Phi_reduction_goal * alldata['algo_data'][0]['Phi_max']:
         log.joint("CONVERGED: reduced Phi_max by sufficient amount\n")
-        logIteration(log, x, cost, Phi_L, Phi_max)
+        logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
         converge_flag = 2
 
     # Terminate if solver takes too long
@@ -288,20 +288,20 @@ def drsk_algoLoop(alldata):
 
         # Log progress
         log.joint("Completed iteration %d\n"%iteration)
-        logIteration(log, x, cost, Phi_L, Phi_max)
+        logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
         if alldata['breakpoints']: breakexit('Iteration results')
 
         # 6. Convergence check
         if Phi_max <= zerothresh or (Phi_max - Phi_L) / Phi_max <= relative_tol:
             log.joint("CONVERGED: achieved relative tolerance\n")
-            logIteration(log, x, cost, Phi_L, Phi_max)
+            logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
             converge_flag = 1
             break
 
         # Early convergence check
         if Phi_max <= Phi_reduction_goal * alldata['algo_data'][0]['Phi_max']:
             log.joint("CONVERGED: reduced Phi_max by sufficient amount\n")
-            logIteration(log, x, cost, Phi_L, Phi_max)
+            logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
             converge_flag = 2
             break
 

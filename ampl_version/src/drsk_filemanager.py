@@ -1,8 +1,8 @@
 ###############################################################################
 # Functions for handling file I/O. Functions include:
-#   - drsk_read_config: reads configuration file
+#   - read_config: reads configuration file (internal)
+#   - read_instancefile: reads instance file (internal)
 #   - drsk_read_paramfile: reads parameter file
-#   - drsk_read_instancefile: reads instance file
 #   - drsk_read_solfile: reads solution file
 #   - drsk_read_cutfile: reads cut file
 #   - drsk_write_alldata: writes all data to JSON file
@@ -19,7 +19,7 @@ from pathlib import Path
 from drsk_utils import breakexit
 
 
-def drsk_read_config(log, filename):
+def read_config(log, filename):
     """Read settings from configuration file
     
     Parameters
@@ -96,6 +96,49 @@ def drsk_read_config(log, filename):
 
     log.joint("Done reading configuration file " + filename + ".\n")
     return config_data
+
+
+def read_instancefile(log, filename):
+    """Read instance file and return the instance name and list of instance ids.
+    
+    Parameters
+    ----------
+    log : danoLogger
+        Logger object for logging messages.
+    filename : str
+        Path to the instance file.
+        
+    Returns
+    -------
+    tuple
+        A tuple containing the instance name and a list of instance ids.
+    """
+    log.joint("Reading instance file " + filename + " ...\n")
+    try:
+        f = open(filename, "r")
+        lines = f.readlines()
+        f.close()
+    except:
+        log.stateandquit("cannot open file " + filename + "\n")
+
+    instance_ids = []
+
+    linenum = 0
+    thisline = lines[linenum].split()
+    name = thisline[1]
+    linenum += 1
+
+    while linenum < len(lines):
+        thisline = lines[linenum].split()
+        if len(thisline) > 0 and thisline[0][0] != '#':
+            word = thisline[0]
+            if word == 'END':
+                break
+            instance_ids.append(word)
+        linenum += 1
+
+    log.joint("Done reading instance file " + filename + ".\n")
+    return name, instance_ids
 
 
 def drsk_read_paramfile(log, filename):
@@ -240,49 +283,6 @@ def drsk_read_paramfile(log, filename):
 
     log.joint("Done reading parameter file " + filename + ".\n")
     return params
-
-
-def dsrk_read_instancefile(log, filename):
-    """Read instance file and return the instance name and list of instance ids.
-    
-    Parameters
-    ----------
-    log : danoLogger
-        Logger object for logging messages.
-    filename : str
-        Path to the instance file.
-        
-    Returns
-    -------
-    tuple
-        A tuple containing the instance name and a list of instance ids.
-    """
-    log.joint("Reading instance file " + filename + " ...\n")
-    try:
-        f = open(filename, "r")
-        lines = f.readlines()
-        f.close()
-    except:
-        log.stateandquit("cannot open file " + filename + "\n")
-
-    instance_ids = []
-
-    linenum = 0
-    thisline = lines[linenum].split()
-    name = thisline[1]
-    linenum += 1
-
-    while linenum < len(lines):
-        thisline = lines[linenum].split()
-        if len(thisline) > 0 and thisline[0][0] != '#':
-            word = thisline[0]
-            if word == 'END':
-                break
-            instance_ids.append(word)
-        linenum += 1
-
-    log.joint("Done reading instance file " + filename + ".\n")
-    return name, instance_ids
 
 
 def drsk_read_solfile(log, filename):

@@ -1,6 +1,6 @@
 ###############################################################################
 # Functions for storing constraint and risk structure data using Gurobi.
-# - drsk_store_model: read and store problem and structure data from LP file
+# - drsk_store_model: store problem and structure data from LP file
 # - drsk_storelinearconstraints: store linear constraint data from Gurobi model
 # - drsk_storequadconstraints: store quadratic constraint data from Gurobi model
 # - store_risky_instance: helper function for storing risky coefficient instances in structure data
