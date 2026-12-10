@@ -8,7 +8,6 @@
 # Blake Sisson mbs2246@columbia.edu
 # 12/09/2026
 ###############################################################################
-import sys
 import gurobipy as gp
 from decimal import Decimal
 
@@ -99,6 +98,7 @@ def drsk_storequadconstraints(alldata):
     ----------
     alldata : dict
         Dictionary of all data."""
+    retcode = 0
     log = alldata['log']
     loud = alldata['loud']
     gurobimodel = alldata['prob_data']['gurobimodel']
@@ -167,6 +167,7 @@ def drsk_storequadconstraints(alldata):
 
         if loud: log.joint('  - Read constraint %s. Feature=%d. Sense=%s. RHS=%g. inf-norm=%g. 1-norm=%g.\n'%(Qconstr.QCName, qc['isfeature'], qc['sense'], qc['RHS'], qc['coeff_inf-norm'], qc['coeff_1-norm']))
 
+    return retcode
 
 def drsk_storelinearconstraints(alldata):
     """Store all data for linear constraints.
@@ -174,7 +175,9 @@ def drsk_storelinearconstraints(alldata):
     Parameters
     ----------
     alldata : dict
-        Dictionary of all data."""
+        Dictionary of all data.
+    """
+    retcode = 0
     log = alldata['log']
     loud = alldata['loud']
     gurobimodel = alldata['prob_data']['gurobimodel']
@@ -220,3 +223,5 @@ def drsk_storelinearconstraints(alldata):
             alldata['struct_data']['features'].append(constr.constrName)
 
         if loud: log.joint('  - Read constraint %s. Feature=%d. Sense=%s. RHS=%g. inf-norm=%g. 1-norm=%g.\n'%(constr.constrName, lc['isfeature'], lc['sense'], lc['RHS'], lc['coeff_inf-norm'], lc['coeff_1-norm']))
+
+    return retcode

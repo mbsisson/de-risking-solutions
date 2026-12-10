@@ -70,6 +70,8 @@ def drsk_evalPhi_greedy(alldata, soln_vector_dict):
                 if verbose: log.joint("      DEBUG:  + const = %g\n"%constr_dict['constant'])
                 # Linear terms
                 for v, c in constr_dict['lin_terms'].items():
+                    if v == 'objvar':
+                        print('PRoblem: ', v, c)
                     v_val = soln_vector_dict[v]
                     new_term = c * v_val
                     lhs += new_term

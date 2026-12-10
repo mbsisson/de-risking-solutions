@@ -279,7 +279,12 @@ def drsk_start(logger,
         if alldata['breakpoints']: breakexit('Done parsing problem')
 
     # Add cut placeholders to AMPL model
-    drsk_init_cuts(alldata)
+    try:
+        drsk_init_cuts(alldata)
+    except RuntimeError as e:
+        logger.joint("Error adding cut placeholders to model: %s\n"%str(e))
+        logger.joint(" --> File likely too large (%s)\n"%alldata['MODFILE'])
+        return "An error occured: %s\nFile likely too large (%s)\n"%(str(e), alldata['MODFILE'])
     if alldata['breakpoints']: breakexit('Done adding cuts placeholders to model')
 
     # Writing alldata to file, for debugging
@@ -288,14 +293,16 @@ def drsk_start(logger,
     # Initialize solution if a sol file is provided
     if sol_file != 'NONE':
         objval, input_dict = drsk_read_solfile(logger, alldata['SOLFILE'])
-        alldata['algo_data']['soln_provided'] = 1
 
-        # Initialize all variables to zero then overwrite those from the solution file
-        alldata['algo_data']['soln_vector_dict'] = {varname: 0.0 for varname in alldata['prob_data']['variables']}
-        alldata['algo_data']['soln_vector_dict'].update(input_dict)
+        if input_dict:
+            alldata['algo_data']['soln_provided'] = 1
 
-        alldata['algo_data']['cost'] = objval
-        alldata['algo_data']['Phi_L'] = 0
+            # Initialize all variables to zero then overwrite those from the solution file
+            alldata['algo_data']['soln_vector_dict'] = {varname: 0.0 for varname in alldata['prob_data']['variables']}
+            alldata['algo_data']['soln_vector_dict'].update(input_dict)
+
+            alldata['algo_data']['cost'] = objval
+            alldata['algo_data']['Phi_L'] = 0
 
     # Initalize referense solution if provided
     if ref_sol_file != 'NONE':

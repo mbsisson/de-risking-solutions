@@ -80,15 +80,20 @@ def logResults(alldata, iteration, elapsed_time, convergence_flag):
     elif convergence_flag == 2:
         result_str += " *** Reduced Phi_max by sufficient amount ***\n"
 
-    # Report cost and phi differentials
+    # Report cost differential
     cost_initial = alldata['algo_data'][0]['cost']
     cost_final = alldata['algo_data'][iteration]['cost']
     cost_delta = (cost_final - cost_initial) / cost_initial
+    result_str += " > Percent cost increase: %g\n"%cost_delta
+
+    # Report Phi_max differential (special case: phi_max_initial = 0)
     Phi_max_initial = alldata['algo_data'][0]['Phi_max']
     Phi_max_final = alldata['algo_data'][iteration]['Phi_max']
-    Phi_max_delta = abs(Phi_max_final - Phi_max_initial) / Phi_max_initial
-    result_str += " > Percent cost increase: %g\n"%cost_delta
-    result_str += " > Percent Phi_max decrease: %g\n"%Phi_max_delta
+    if Phi_max_initial < alldata['algo_data']['zerothresh']:
+        result_str += " > Percent Phi_max decrease: Phi_max_initial is zero, so percent decrease is not meaningful.\n"
+    else:
+        Phi_max_delta = abs(Phi_max_final - Phi_max_initial) / Phi_max_initial
+        result_str += " > Percent Phi_max decrease: %g\n"%Phi_max_delta
     
     # Log header
     headers = ['Iter', 'Cost', 'Phi_L', 'Phi_max', 'objval_est', 'objval_act', 'time']

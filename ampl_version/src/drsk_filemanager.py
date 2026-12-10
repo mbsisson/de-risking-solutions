@@ -299,6 +299,11 @@ def drsk_read_solfile(log, filename):
     """
     log.joint("Reading solution from file " + filename + " ...\n")
 
+    # Return 0.0 and empty dict if file is empty
+    if Path(filename).stat().st_size == 0:
+        log.joint("Solution file " + filename + " is empty. Returning 0.0 and empty dictionary.\n")
+        return 0.0, {}
+
     try:
         f = open(filename, "r")
         lines = f.readlines()
