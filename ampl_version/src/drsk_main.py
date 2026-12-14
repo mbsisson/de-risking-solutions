@@ -12,7 +12,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from drsk_utils import breakexit
 from drsk_versioner import stateversion
-from drsk_init import drsk_clear_cuts, drsk_initialize, drsk_init_algoData, drsk_init_solver
+from drsk_init import drsk_clear_cuts, drsk_initialize, drsk_init_algoData, drsk_init_solver, drsk_init_solution
 from drsk_filemanager import read_config, read_instancefile, drsk_read_solfile, drsk_write_cutfile, drsk_write_alldata, drsk_write_solfile
 from drsk_ampl import drsk_read_model, drsk_readandstore_model, drsk_init_cuts
 from drsk_gurobi import drsk_store_model
@@ -242,6 +242,8 @@ def drsk_run_srchfrontier(logger,
         # Store problem data and risk structure
         drsk_store_model(alldata)
         if alldata['breakpoints']: breakexit('Done parsing problem')
+
+    drsk_init_solution(alldata['prob_data']['variables'])
 
     # Add cut placeholders to AMPL model
     try:

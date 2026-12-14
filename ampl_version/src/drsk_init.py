@@ -6,6 +6,7 @@
 # - drsk_init_cutData: initializes the cut data
 # - drsk_init_algoData: initializes algorithm data
 # - drsk_init_solver: initializes the solver
+# - drsk_init_solution: initialize the solution to all zeros.
 # - drsk_initialize: initializes all data for algorithm
 #
 # Blake Sisson mbs2246@columbia.edu
@@ -182,6 +183,21 @@ def drsk_init_solver(alldata, log):
     # Tell Knitro to write model to file
     # file_cmd = 'writeformat=lp writefile=models/model_' + str(alldata['algo_data']['iteration']) + '.lp'
     # ampl.set_option("knitro_options", file_cmd)
+
+
+def drsk_init_solution(alldata, variables):
+    """Initialize the solution stored in memory, soln_vector_dict, to all zeros.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    variables : dict
+        Dictionary of all (non dummy or auxiliary) variables.
+    """
+    soln_vector_dict = alldata['algo_data']['soln_vector_dict']
+    for var_name in variables:
+        soln_vector_dict[var_name] = 0.0
 
 
 def drsk_initialize(logger,

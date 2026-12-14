@@ -12,7 +12,7 @@
 import math
 import time
 from drsk_utils import breakexit
-from drsk_solve import drsk_solve_model, drsk_set_soln, drsk_check_soln
+from drsk_solve import drsk_norm, drsk_solve_model, drsk_set_soln, drsk_check_soln
 from drsk_boosting import drsk_evalPhi_greedy
 
 
@@ -192,7 +192,8 @@ def drsk_algoLoop(alldata):
     # Record how algorithm terminates: 0 = reached maxit, 1 = converged, 2 = early convergence (reduced phi_max)
     stopping_flag = 0
 
-    x = alldata['algo_data']['soln_vector_dict']
+    x = {}  # x is copy of, NOT reference to, soln_vector_dcit
+    x.update(alldata['algo_data']['soln_vector_dict'])
     Phi_L = alldata['algo_data']['Phi_L']
     cost = alldata['algo_data']['cost']
 
@@ -204,8 +205,7 @@ def drsk_algoLoop(alldata):
 
     # Solve
     if alldata['algo_data']['soln_provided']:
-        # Set x to initial solution provided
-        x.clear()
+        # Set x to initial solution provided (should not need to clear)
         x.update(alldata['algo_data']['init_soln_dict'])
         # Tell ampl what initial solution is
         drsk_set_soln(alldata, alldata['algo_data']['init_soln_dict'])
@@ -278,7 +278,8 @@ def drsk_algoLoop(alldata):
         # 4. Solve the master problem for optimal (x, Phi_L)
         solvecode =  drsk_solve_model(alldata)
         drsk_check_soln(alldata)
-        x = alldata['algo_data']['soln_vector_dict']
+        norm_update_x = drsk_norm(alldata, x, alldata['algo_data']['soln_vector_dict'])
+        x.update(alldata['algo_data']['soln_vector_dict'])
         Phi_L = alldata['algo_data']['Phi_L']
         cost = alldata['algo_data']['cost']
         if alldata['breakpoints']: breakexit('Solved master problem')
@@ -296,6 +297,7 @@ def drsk_algoLoop(alldata):
 
         # Log progress
         log.joint("Completed iteration %d\n"%iteration)
+        log.joint("Norm of update to nominal solution vector: %g\n"%norm_update_x)
         logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
         if alldata['breakpoints']: breakexit('Iteration results')
 

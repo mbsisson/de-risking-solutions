@@ -303,7 +303,7 @@ def drsk_addCut_quasiGreedy(alldata, phis, argmax_coeff, argmax_zsign):
     violation = max(0, cut_val - Phi_L)
     if verbose:
         log.joint('DEBUG: value of cut: (sum_i weight_i * phi_i for each feature i affected by greedy z)\n')
-        for feat_name in phis.keys():
+        for feat_name in phis:
             w = cutweights[(cutnum, feat_name)]
             p = cut_phi_vals[feat_name]
             log.joint('       + %g * %g = %g \n'%(w, p, w*p))

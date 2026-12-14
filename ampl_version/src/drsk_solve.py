@@ -1,5 +1,6 @@
 ###############################################################################
 # Functions for solving model with chosen solver.
+# - drsk_norm: Computes norm different between the keys of dictionaries x and y
 # - drsk_set_soln: set the solution in the AMPL model based on provided solution vector
 # - drsk_check_soln: check the solution for violations of constraints and log results
 # - drsk_runSolver: run the solver on the AMPL model
@@ -11,7 +12,50 @@
 ###############################################################################
 import time
 import math
+import numpy as np
 from drsk_ampl import drsk_store_vars, drsk_set_vars
+
+
+def drsk_norm(alldata, x, y):
+    """Computes norm different between the keys of dictionaries x and y.
+
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    x : dict
+        Dictionary mapping variable names to their value
+    y : dict
+        Dictionary mapping variable names to their value
+    """
+    log = alldata['log']
+    verbose = alldata['verbose']
+    variables = alldata['prob_data']['variables']
+    zerothresh = alldata['algo_data']['zerothresh']
+
+    if verbose:
+        log.joint('DEBUG: Differences in nominal solution from previous iteration (nonzeros):\n')
+
+    diff_vec = np.zeros(len(variables))
+    idx = 0
+    for var_name in variables:
+        var_val_y = y.get(var_name, 0.0)
+        var_val_x = x.get(var_name, 0.0)
+        diff = var_val_y - var_val_x
+        diff_vec[idx] = diff
+        idx += 1
+
+        if verbose:
+            if var_val_y > zerothresh and var_val_x > zerothresh:
+                log.joint('       var=%s  curr=%g  prev=%g  chng=%g\n'%(var_name, var_val_y, var_val_x, diff))
+
+    norm = np.linalg.norm(diff_vec)
+
+    if verbose:
+        log.joint('DEBUG: Norm difference in nominal solution = %g\n'%norm)
+    return norm
+
+    
 
 def drsk_set_soln(alldata, soln_dict):
     """Set the solution in the AMPL model based on the provided solution vector dictionary.
@@ -195,7 +239,7 @@ def drsk_solve_model(alldata):
         log.joint('Optimal objective: %s = %g\n' % (name, objective.value()))
     log.joint('Optimal variable values:\n')
     count = 0
-    for v in variables.keys():
+    for v in variables:
         # Store solution
         soln_vector_dict[v] = ampl.get_value(v)
 
