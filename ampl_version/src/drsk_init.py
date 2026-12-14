@@ -27,11 +27,6 @@ def drsk_init_params(alldata, params):
     params : dict
         Dictionary of parameters.
     """
-    # Set log output levels
-    alldata['loud'] = params['loud']
-    alldata['verbose'] = params['verbose']
-    alldata['breakpoints'] = params['breakpoints']
-
     # Initialize prob data
     alldata['prob_data'] = {}                           # All problem related data stored here
     alldata['prob_data']['lam_hi'] = params['lam_hi']   # Lambda hi parameter for choosing Theta automatically
@@ -85,7 +80,7 @@ def drsk_clear_cuts(alldata):
     alldata['cut_data']['nonzero_phiLinWeights'] = set()            # Set: (cut number, feat name, var idx) tuples with nonzero weight
     alldata['cut_data']['phiLinWeights'] = {}                       # Linear weights defining phi_i(.|z) for each cut. Dict: (cut number, feat name, var idx) --> coefficient * (1 + z)
     alldata['cut_data']['phiConstWeights'] = {}                     # Constants defining phi_i(.|z). Dict: (cut number, feature name) --> constant
-    alldata['cut_data']['phiMinusToggle'] = {}                      # Toggle for whether the minus constraint is needed in phi definition for this cut and feature. Dict: (cut number, feat name, var) --> 0/1
+    alldata['cut_data']['phiAbsValToggle'] = {}                      # Toggle for whether the minus constraint is needed in phi definition for this cut and feature. Dict: (cut number, feat name, var) --> 0/1
 
 
 def drsk_init_cutData(alldata, params, log):
@@ -113,7 +108,7 @@ def drsk_init_cutData(alldata, params, log):
     # Define cut method to use
     if params['cut_method'] == 'greedy':
         alldata['cut_data']['cut_method'] = drsk_addMultiCuts_Greedy
-    elif params['cut_method'] == 'quasi-greedy':
+    elif params['cut_method'] == 'quasi-greedy' or params['cut_method'] == 'quasigreedy':
         alldata['cut_data']['cut_method'] = drsk_addMultiCuts_quasiGreedy
     else:
         log.joint("Invalid cut type %s\n"%params['cut_type'])
@@ -257,6 +252,11 @@ def drsk_initialize(logger,
     else:
         params = drsk_read_paramfile(log, alldata['PARAMFILE'])
     alldata['params'] = params
+
+    # Set log output levels
+    alldata['loud'] = params['loud']
+    alldata['verbose'] = params['verbose']
+    alldata['breakpoints'] = params['breakpoints']
 
     drsk_init_params(alldata, params)
     drsk_init_structureData(alldata, params)

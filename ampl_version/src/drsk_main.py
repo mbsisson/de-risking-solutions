@@ -8,6 +8,7 @@
 # Blake Sisson mbs2246@columbia.edu
 # 12/09/2026
 ###############################################################################
+import numpy as np
 import matplotlib.pyplot as plt
 from drsk_utils import breakexit
 from drsk_versioner import stateversion
@@ -269,12 +270,12 @@ def drsk_run_srchfrontier(logger,
             alldata['algo_data']['Phi_L'] = 0
 
     # Run algorithm with exponentially (^2) increasing sqrt_xi values
-    Thetas = []
-    costs = []
-    Phi_maxs = []
+    Thetas = [0]
+    costs = [0]  # include placeholder for initial cost
+    Phi_maxs = [0]  # include placeholder for initial Phi_max
     summary_str = ""
     sqrt_xi = alldata['prob_data']['sqrt_xi']
-    for p in range(0, 7):
+    for p in range(0, 11):
         # Increase sqrt_xi by factor of 2
         alldata['prob_data']['sqrt_xi'] = sqrt_xi * (2 ** p)
 
@@ -314,19 +315,58 @@ def drsk_run_srchfrontier(logger,
         # Write solution file
         drsk_write_solfile(alldata, sol_file_out)
 
+    # set initial cost and Phi_max
+    costs[0] = alldata['algo_data'][0]['cost']
+    Phi_maxs[0] = alldata['algo_data'][0]['Phi_max']
+
     # Result result string
     logger.joint("Finished drsk program.\n\n\n")
     logger.joint(summary_str)
 
+    
+    # plt.figure(figsize=(8, 6))
+    # plt.plot(Phi_maxs, costs, marker='o', linestyle='-')  # Plot and connect the points
+    # # Label each point with its corresponding Theta
+    # for p, c, t in zip(Phi_maxs, costs, Thetas):
+    #     plt.annotate(str(t), (p, c), xytext=(5, 5), textcoords='offset points')
+    # plt.xlabel(r'$\Phi(x)$')
+    # plt.ylabel(r'$c(x)$')
+    # plt.title('Cost vs. Phi')
+    # plt.grid(True)
+    # plt.tight_layout()
+    # plt.show()
+
     # Plot cost-risk frontier
+    P = np.array(Phi_maxs)
+    C = np.array(costs)
+    T = np.array(Thetas)
+
+    # Identify Pareto-efficient points (minimize both Phi_max and cost)
+    frontier = np.ones(len(P), dtype=bool)
+    for i in range(len(P)):
+        dominated = (P <= P[i]) & (C <= C[i]) & ((P < P[i]) | (C < C[i]))
+        frontier[i] = not np.any(dominated)
+
+    # Sort frontier points by Phi_max for plotting
+    idx = np.argsort(P[frontier])
+    P_front = P[frontier][idx]
+    C_front = C[frontier][idx]
+
+    # Plot all points
     plt.figure(figsize=(8, 6))
-    plt.plot(Phi_maxs, costs, marker='o', linestyle='-')  # Plot and connect the points
-    # Label each point with its corresponding Theta
-    for p, c, t in zip(Phi_maxs, costs, Thetas):
-        plt.annotate(str(t), (p, c), xytext=(5, 5), textcoords='offset points')
+    plt.scatter(P, C, alpha=0.5)
+
+    # Connect only frontier points
+    plt.plot(P_front, C_front, 'r-o', label='Risk-Cost frontier')
+
+    # Label all points with their corresponding Theta
+    for p, c, t in zip(P, C, T):
+        plt.annotate("%.2f"%t, (p, c), xytext=(5, 5),
+                    textcoords='offset points')
+
     plt.xlabel(r'$\Phi(x)$')
     plt.ylabel(r'$c(x)$')
-    plt.title('Cost vs. Phi')
+    plt.legend()
     plt.grid(True)
     plt.tight_layout()
     plt.show()

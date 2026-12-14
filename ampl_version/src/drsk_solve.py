@@ -13,14 +13,14 @@ import time
 import math
 from drsk_ampl import drsk_store_vars, drsk_set_vars
 
-def drsk_set_soln(alldata, soln_vector_dict):
+def drsk_set_soln(alldata, soln_dict):
     """Set the solution in the AMPL model based on the provided solution vector dictionary.
     
     Parameters
     ----------
     alldata : dict
         Dictionary of all data.
-    soln_vector_dict : dict
+    soln_dict : dict
         Dictionary containing variable names as keys and their corresponding solution values.
     """
     log = alldata['log']
@@ -32,7 +32,7 @@ def drsk_set_soln(alldata, soln_vector_dict):
 
     X = ampl.get_variable("X")
     for varname in alldata['prob_data']['variables']:
-        val = soln_vector_dict.get(varname, 0.0)
+        val = soln_dict.get(varname, 0.0)
         idx = variables[varname]
         X[idx].set_value(val)
 
@@ -42,7 +42,7 @@ def drsk_set_soln(alldata, soln_vector_dict):
         if loud: log.joint('  x%d %g\n'%(idx, val))
 
     Phi_L = ampl.get_variable('PHI_L')
-    val = soln_vector_dict.get('Phi_L', 0.0)
+    val = soln_dict.get('Phi_L', 0.0)
     Phi_L.set_value(val)
     if loud: log.joint('  Phi_L %g\n'%(Phi_L.value()))
 
@@ -174,7 +174,7 @@ def drsk_solve_model(alldata):
     ampl.get_set("nonzero_phiLinWeights").set_values(alldata['cut_data']['nonzero_phiLinWeights'])
     ampl.get_parameter("phiLinWeights").set_values(alldata['cut_data']['phiLinWeights'])
     ampl.get_parameter("phiConstWeights").set_values(alldata['cut_data']['phiConstWeights'])
-    ampl.get_parameter("phiMinusToggle").set_values(alldata['cut_data']['phiMinusToggle'])
+    ampl.get_parameter("phiAbsValToggle").set_values(alldata['cut_data']['phiAbsValToggle'])
 
     # Solve
     log.joint("Solving model ...\n")

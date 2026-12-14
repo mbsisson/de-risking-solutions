@@ -367,7 +367,7 @@ def drsk_read_cutfile(alldata, filename):
     nonzero_phiLinWeights = alldata['cut_data']['nonzero_phiLinWeights']
     phiLinWeights = alldata['cut_data']['phiLinWeights']
     phiConstWeights = alldata['cut_data']['phiConstWeights']
-    phiMinusToggle = alldata['cut_data']['phiMinusToggle']
+    phiAbsValToggle = alldata['cut_data']['phiAbsValToggle']
 
     # Retrieve max cuts
     maxcuts = alldata['cut_data']['maxcuts']
@@ -437,7 +437,7 @@ def drsk_read_cutfile(alldata, filename):
             weight = float(thisline[1])
             phiConstWeights[(cutnum, featname)] = weight
 
-        # Read phiMinusToggle
+        # Read phiAbsValToggle
         thisline = lines[linenum].split()
         count = int(thisline[2])
         for _ in range(1, count+1):
@@ -445,7 +445,7 @@ def drsk_read_cutfile(alldata, filename):
             thisline = lines[linenum].split()
             featname = thisline[0]
             toggle = int(thisline[1])
-            phiMinusToggle[(cutnum, featname)] = toggle
+            phiAbsValToggle[(cutnum, featname)] = toggle
 
         linenum += 1 #empty row
 
@@ -540,7 +540,7 @@ def drsk_write_cutfile(alldata, filename):
     nonzero_phiLinWeights = alldata['cut_data']['nonzero_phiLinWeights']
     phiLinWeights = alldata['cut_data']['phiLinWeights']
     phiConstWeights = alldata['cut_data']['phiConstWeights']
-    phiMinusToggle = alldata['cut_data']['phiMinusToggle']
+    phiAbsValToggle = alldata['cut_data']['phiAbsValToggle']
 
     numcuts = alldata['cut_data']['numcuts']
     log.joint('Writing %d cuts.\n' %numcuts)
@@ -591,12 +591,12 @@ def drsk_write_cutfile(alldata, filename):
             weight = phiConstWeights[(cutnum, featname)]
             f.write('    %s %g\n'%(featname, weight))
 
-        # Read phiMinusToggle
+        # Read phiAbsValToggle
         count = len(these_nonzero_cutweights)
-        f.write('  phiMinusToggle len %d\n'%count)
+        f.write('  phiAbsValToggle len %d\n'%count)
         for tuple in these_nonzero_cutweights:
             featname = tuple[1]
-            toggle = phiMinusToggle[(cutnum, featname)]
+            toggle = phiAbsValToggle[(cutnum, featname)]
             f.write('    %s %g\n'%(featname, toggle))
 
         f.write('\n')

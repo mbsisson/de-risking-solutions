@@ -7,7 +7,7 @@
 # - drsk_algoLoop: THE ALGORITHM WORKFLOW. Runs the main loop of the SOFTMAX-ADVERSARIAL algorithm
 #
 # Blake Sisson mbs2246@columbia.edu
-# 12/10/2026
+# 12/14/2026
 ###############################################################################
 import math
 import time
@@ -48,7 +48,7 @@ def logIteration(log, x, cost, Phi_L, Phi_max, zerothresh=1e-8):
     log.joint("===============================================================\n\n")
 
 
-def logResults(alldata, iteration, elapsed_time, convergence_flag):
+def logResults(alldata, iteration, elapsed_time, stopping_flag):
     """Log the final results of the algorithm after completion.
     
     Parameters
@@ -59,7 +59,7 @@ def logResults(alldata, iteration, elapsed_time, convergence_flag):
         The number of iterations completed.
     elapsed_time : float
         The total elapsed time of the algorithm.
-    convergence_flag : int
+    stopping_flag : int
         Flag indicating the reason for convergence (0 = max iterations, 1 = relative tolerance, 2 = reduced Phi_max).
     
     
@@ -74,12 +74,18 @@ def logResults(alldata, iteration, elapsed_time, convergence_flag):
     result_str += "Algorithm FINISHED after %d iterations in %g seconds\n"%(iteration, elapsed_time)
 
     # Report convergence reason
-    if convergence_flag == 0:
+    if stopping_flag == 0:
         result_str += " *** Maximum iterations reached ***\n"
-    elif convergence_flag == 1:
+    elif stopping_flag == 1:
         result_str += " *** Achieved relative tolerance ***\n"
-    elif convergence_flag == 2:
+    elif stopping_flag == 2:
         result_str += " *** Reduced Phi_max by sufficient amount ***\n"
+    elif stopping_flag == 3:
+        result_str += " *** Cuts stopped cutting ***\n"
+    elif stopping_flag == -1:
+        result_str += " *** Solver takes too long ***\n"
+    else:
+        result_str += " *** Unknown stopping reason (BUG) ***\n"
 
     # Report cost differential
     cost_initial = alldata['algo_data'][0]['cost']
@@ -184,8 +190,11 @@ def drsk_algoLoop(alldata):
     start_algo_time = time.time()
 
     # Record how algorithm terminates: 0 = reached maxit, 1 = converged, 2 = early convergence (reduced phi_max)
-    converge_flag = 0
+    stopping_flag = 0
 
+    x = alldata['algo_data']['soln_vector_dict']
+    Phi_L = alldata['algo_data']['Phi_L']
+    cost = alldata['algo_data']['cost']
 
     ###### Handle 0th iteration separately #######
     iteration = 0
@@ -195,7 +204,10 @@ def drsk_algoLoop(alldata):
 
     # Solve
     if alldata['algo_data']['soln_provided']:
-        # Solution already stored in memory, tell ampl what it is
+        # Set x to initial solution provided
+        x.clear()
+        x.update(alldata['algo_data']['init_soln_dict'])
+        # Tell ampl what initial solution is
         drsk_set_soln(alldata, alldata['algo_data']['init_soln_dict'])
         solvecode = 0
         if alldata['breakpoints']: breakexit('Set solution to the one provided')
@@ -205,10 +217,6 @@ def drsk_algoLoop(alldata):
         solvecode =  drsk_solve_model(alldata)
         drsk_check_soln(alldata)
         if alldata['breakpoints']: breakexit('Solved master problem')
-
-    x = alldata['algo_data']['soln_vector_dict']
-    Phi_L = alldata['algo_data']['Phi_L']
-    cost = alldata['algo_data']['cost']
 
     # Boosting step: Evaluate Phi(x*) and get z
     Phi_max = drsk_evalPhi_greedy(alldata, x)
@@ -229,32 +237,32 @@ def drsk_algoLoop(alldata):
     # Convergence check
     if Phi_max <= zerothresh or (Phi_max - Phi_L) / Phi_max <= relative_tol:
         log.joint("CONVERGED: achieved relative tolerance\n")
-        logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
-        converge_flag = 1
+        stopping_flag = 1
 
     # Early convergence check
     if Phi_max <= Phi_reduction_goal * alldata['algo_data'][0]['Phi_max']:
         log.joint("CONVERGED: reduced Phi_max by sufficient amount\n")
-        logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
-        converge_flag = 2
+        stopping_flag = 2
 
     # Terminate if solver takes too long
     if solvecode:
         log.joint("STOP: solver taking too long\n")
-        return 'Solver takes too long\n'
+        stopping_flag = -1
+
+    # Add cuts (if algorithm not done)
+    if stopping_flag == 0:
+        log.joint("Did NOT converge: add cut\n")
+        max_violation = cut_method(alldata)
+        if alldata['breakpoints']: breakexit('Computed cut. Run next iteration?')
+        # Terminate if cuts don't cut
+        if max_violation < zerothresh:
+            stopping_flag = 3
 
     # If converged already, log and return
-    if converge_flag > 0:
-        # Log results
+    if stopping_flag != 0:
         end_algo_time = time.time()
         elapsed_time = end_algo_time - start_algo_time
-        return logResults(alldata, iteration, elapsed_time, converge_flag)
-
-    # Add cuts
-    log.joint("Did NOT converge: add cut\n")
-    cut_method(alldata)
-    if alldata['breakpoints']: breakexit('Computed cut. Run next iteration?')
-
+        return logResults(alldata, iteration, elapsed_time, stopping_flag)
 
     # Set Theta using nominal solution if Theta set to auto
     if alldata['prob_data']['autoTheta']:
@@ -294,32 +302,31 @@ def drsk_algoLoop(alldata):
         # 6. Convergence check
         if Phi_max <= zerothresh or (Phi_max - Phi_L) / Phi_max <= relative_tol:
             log.joint("CONVERGED: achieved relative tolerance\n")
-            logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
-            converge_flag = 1
+            stopping_flag = 1
             break
 
         # Early convergence check
         if Phi_max <= Phi_reduction_goal * alldata['algo_data'][0]['Phi_max']:
             log.joint("CONVERGED: reduced Phi_max by sufficient amount\n")
-            logIteration(log, x, cost, Phi_L, Phi_max, zerothresh)
-            converge_flag = 2
+            stopping_flag = 2
             break
 
         # Terminate if solver takes too long
         if solvecode:
             log.joint("STOP: solver taking too long\n")
-            retcode = 1
+            stopping_flag = -1
             break
 
         # 9. Add cut
         log.joint("Did NOT converge: add cut\n")
-        cut_method(alldata)
+        max_violation = cut_method(alldata)
         if alldata['breakpoints']: breakexit('Computed cut. Run next iteration?')
-
-    if retcode:
-        return 'Solver takes too long\n'
+        # Terminate if cuts don't cut
+        if max_violation < zerothresh:
+            stopping_flag = 3
+            break
 
     # Log results
     end_algo_time = time.time()
     elapsed_time = end_algo_time - start_algo_time
-    return logResults(alldata, iteration, elapsed_time, converge_flag)
+    return logResults(alldata, iteration, elapsed_time, stopping_flag)

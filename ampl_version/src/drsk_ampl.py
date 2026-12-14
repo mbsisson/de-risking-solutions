@@ -438,7 +438,7 @@ def drsk_init_cuts(alldata):
         set nonzero_phiLinWeights dimen 3;               # (cut num, feature name, var name)
         param phiLinWeights {nonzero_phiLinWeights};     # phi linear coefficients for each cut and feature
         param phiConstWeights {nonzero_cutweights};      # Constant terms for each feature (cut independent)
-        param phiMinusToggle {nonzero_cutweights};       # Toggle for whether the minus constraint is needed in phi definition for this cut and feature
+        param phiAbsValToggle {nonzero_cutweights};       # Toggle for whether the absolute value constraint is needed in phi definition for this cut and feature
 
         # VARIABLES for exposure cuts and phi definitions
         var PHI_L >= 0;                                  # Exposure variable in objective
@@ -460,7 +460,7 @@ def drsk_init_cuts(alldata):
     ampl.get_set("nonzero_phiLinWeights").set_values(alldata['cut_data']['nonzero_phiLinWeights'])
     ampl.get_parameter("phiLinWeights").set_values(alldata['cut_data']['phiLinWeights'])
     ampl.get_parameter("phiConstWeights").set_values(alldata['cut_data']['phiConstWeights'])
-    ampl.get_parameter("phiMinusToggle").set_values(alldata['cut_data']['phiMinusToggle'])
+    ampl.get_parameter("phiAbsValToggle").set_values(alldata['cut_data']['phiAbsValToggle'])
 
     # Add dummy variables for indexing (needed becuase QPLIB hard coded variable indices)
     X_constraint = ''
@@ -475,12 +475,12 @@ def drsk_init_cuts(alldata):
         Phicut {cut in 1..numcuts}: PHI_L >= cutPHI_L[cut];
 
         # CONSTRAINTS for phi definition
-        defn_phi_plus {(cut, f) in nonzero_cutweights}:
+        defn_phi {(cut, f) in nonzero_cutweights}:
             phi[cut, f] >= sum {(cut, f, i, j) in nonzero_phiQuadWeights} X[i] * phiQuadWeights[cut, f, i, j] * X[j] 
                         + sum {(cut, f, i) in nonzero_phiLinWeights} phiLinWeights[cut, f, i] * X[i]
                         + phiConstWeights[cut, f];
-        defn_phi_minus {(cut, f) in nonzero_cutweights}:
-            phi[cut, f] >= - (phiMinusToggle[cut, f])
+        defn_phi_absval {(cut, f) in nonzero_cutweights}:
+            phi[cut, f] >= - (phiAbsValToggle[cut, f])
                         * (sum {(cut, f, i, j) in nonzero_phiQuadWeights} X[i] * phiQuadWeights[cut, f, i, j] * X[j] 
                         + sum {(cut, f, i) in nonzero_phiLinWeights} phiLinWeights[cut, f, i] * X[i]
                         + phiConstWeights[cut, f]);
