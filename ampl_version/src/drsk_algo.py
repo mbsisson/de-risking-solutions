@@ -2,12 +2,14 @@
 # Functions for running the main loop of SOFTMAX-ADVERSARIAL algorithm.
 # - logIteration: log the results of a single iteration
 # - logResults: log the final results of the algorithm after completion
-# - setTheta_withLambdas: set the Theta parameter based on the nominal solution using the full formula
 # - setTheta: set the Theta parameter based on the nominal solution using the shortened formula
+# - set_alpha: set alpha (exponential multiplier) to minimum required to guarantee cuts cut
+# - set_tolAbs: set absolute tolerance to 1% of nominal exposure value
+# - set_auto_parameters: set any enabled automatic parameters
 # - drsk_algoLoop: THE ALGORITHM WORKFLOW. Runs the main loop of the SOFTMAX-ADVERSARIAL algorithm
 #
 # Blake Sisson mbs2246@columbia.edu
-# 12/14/2026
+# 12/15/2026
 ###############################################################################
 import math
 import time
@@ -60,8 +62,13 @@ def logResults(alldata, iteration, elapsed_time, stopping_flag):
     elapsed_time : float
         The total elapsed time of the algorithm.
     stopping_flag : int
-        Flag indicating the reason for convergence (0 = max iterations, 1 = relative tolerance, 2 = reduced Phi_max).
-    
+        Flag indicating the reason for stopping:
+           -1. solver takes too long 
+            0. reached max iterations
+            1. achieved absolute tolerance
+            2. achieved relative tolerance
+            3. reduced Phi_max by sufficient amount
+            4. impotent cuts (cuts stopped cutting)
     
     Returns
     -------
@@ -77,10 +84,12 @@ def logResults(alldata, iteration, elapsed_time, stopping_flag):
     if stopping_flag == 0:
         result_str += " *** Maximum iterations reached ***\n"
     elif stopping_flag == 1:
-        result_str += " *** Achieved relative tolerance ***\n"
+        result_str += " *** Achieved absolute tolerance ***\n"
     elif stopping_flag == 2:
-        result_str += " *** Reduced Phi_max by sufficient amount ***\n"
+        result_str += " *** Achieved relative tolerance ***\n"
     elif stopping_flag == 3:
+        result_str += " *** Reduced Phi_max by sufficient amount ***\n"
+    elif stopping_flag == 4:
         result_str += " *** Cuts stopped cutting ***\n"
     elif stopping_flag == -1:
         result_str += " *** Solver takes too long ***\n"
@@ -125,46 +134,95 @@ def logResults(alldata, iteration, elapsed_time, stopping_flag):
     return result_str
 
 
-def setTheta_withLambdas(alldata, cost_0, Phi_max_0):
-    """Set the Theta parameter based on the nominal solution, using the full formula:
-    (cost_0 / Phi_max_0) * (xi / (lam_hi - lam_lo)).
-    Note: Phi_max_0 expected to be non-zero, otherwise the algorithm should have terminated.
-    
-    Parameters
-    ----------
-    alldata : dict
-        Dictionary of all data.
-    cost_0 : float
-        The cost associated with the nominal solution.
-    Phi_max_0 : float
-        The Phi_max value associated with the nominal solution.
-    """
-    log = alldata['log']
-    lam_hi = alldata['prob_data']['lam_hi']
-    lam_lo = alldata['prob_data']['lam_lo']
-    xi = alldata['prob_data']['xi']
-    alldata['prob_data']['Theta'] = ((abs(cost_0)) / (Phi_max_0)) * (xi / (lam_hi - lam_lo))
-    log.joint('Set Theta to %g\n'%alldata['prob_data']['Theta'])
-
-
-def setTheta(alldata, cost_0, Phi_max_0):
+def setTheta(alldata, log, cost_0, Phi_max_0):
     """Set the Theta parameter based on the nominal solution, using the shortened formula:
-    (cost_0 / Phi_max_0) * sqrt(xi)
-    Note: Phi_max_0 expected to be non-zero, otherwise the algorithm should have terminated.
+        (cost_0 / Phi_max_0) * sqrt(xi).  Note: Phi_max_0 expected to be non-zero, 
+        otherwise the algorithm should have terminated.
     
     Parameters
     ----------
     alldata : dict
         Dictionary of all data.
+    log : Log object
+        The log object to write to.
     cost_0 : float
         The cost associated with the nominal solution.
     Phi_max_0 : float
         The Phi_max value associated with the nominal solution.
     """
-    log = alldata['log']
     sqrt_xi = alldata['prob_data']['sqrt_xi']
     alldata['prob_data']['Theta'] = ((abs(cost_0)) / (Phi_max_0)) * sqrt_xi
     log.joint('Set Theta to %g\n'%alldata['prob_data']['Theta'])
+
+
+def set_alpha(alldata, log, Phi_max_0):
+    """Set alpha (exponential multiplier) to minimum required to guarantee cuts cut,
+        or at most 150 (TODO make parameter or give reason for exact value).
+
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    log : Log object
+        The log object to write to.
+    Phi_max_0 : float
+        The value of Phi(x) at the nominal solution.
+    """
+    I = alldata['struct_data']["numfeats"]
+    Delta = alldata['algo_data']['tol_abs']
+    alpha = (math.log(3*I) + max(0.0, math.log(Phi_max_0) / Delta)) / Delta
+    log.joint('Theoretical convergence requries alpha = %g\n'%alpha)
+
+    alpha = min(500.0, alpha)
+    log.joint('Set alpha to %g\n'%alpha)
+    alldata['algo_data']['alpha'] = alpha
+
+
+def set_tolAbs(alldata, log, Phi_max_0):
+    """Set absolute tolerance to 1% of nominal exposure value TODO give reason for .01 or make parameter
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    log : Log object
+        The log object to write to.
+    Phi_max_0 : float
+        The value of Phi(x) at the nominal solution.
+    """
+    # Set absolute tolerance to 1% of nominal exposure value
+    alldata['algo_data']['tol_abs'] = 0.01 * Phi_max_0
+    log.joint('Set absolute tolerance to %g\n'%alldata['algo_data']['tol_abs'])
+
+
+def set_auto_parameters(alldata, cost_0, Phi_max_0):
+    """Set parameters automatically if auto-mode enabled. Such parameters include:
+    
+        1. Theta: set based on the nominal solution, using the shortened formula:
+            (cost_0 / Phi_max_0) * sqrt(xi)
+            Note: Phi_max_0 expected to be non-zero, otherwise the algorithm should have terminated.
+        2. alpha: set to minimum required to guarantee cuts cut, or at most 150.
+        3. absolute tolerance: set to 1% of nominal Phi(x) value.
+    
+    Parameters
+    ----------
+    alldata : dict
+        Dictionary of all data.
+    cost_0 : float
+        The cost associated with the nominal solution.
+    Phi_max_0 : float
+        The Phi_max value associated with the nominal solution.
+    """
+    log = alldata['log']
+
+    if alldata['prob_data']['Theta'] == 'auto':
+        setTheta(alldata, log, cost_0, Phi_max_0)
+
+    if alldata['algo_data']['tol_abs'] == 'auto':
+        set_tolAbs(alldata, log, Phi_max_0)
+
+    if alldata['algo_data']['alpha'] == 'auto':
+        set_alpha(alldata, log, Phi_max_0)
 
 
 def drsk_algoLoop(alldata):
@@ -182,11 +240,6 @@ def drsk_algoLoop(alldata):
     """
     retcode = 0
     log = alldata['log']
-    relative_tol = alldata['algo_data']['tol']
-    maxits = alldata['algo_data']['maxits']
-    Phi_reduction_goal = alldata['algo_data']['PhiReduc']
-    zerothresh = alldata['algo_data']['zerothresh']
-    cut_method = alldata['cut_data']['cut_method']
     start_algo_time = time.time()
 
     # Record how algorithm terminates: 0 = reached maxit, 1 = converged, 2 = early convergence (reduced phi_max)
@@ -222,6 +275,17 @@ def drsk_algoLoop(alldata):
     Phi_max = drsk_evalPhi_greedy(alldata, x)
     if alldata['breakpoints']: breakexit('Completed boosting step: evaluated Phi and stored z')
 
+    # Set alpha, theta, absolute tolerance if automatic
+    set_auto_parameters(alldata, cost, Phi_max)
+
+    # Retireve parameters (done after potentially setting some automatically)
+    tol_abs = alldata['algo_data']['tol_abs']
+    tol_rel = alldata['algo_data']['tol_rel']
+    maxits = alldata['algo_data']['maxits']
+    Phi_reduction_goal = alldata['algo_data']['PhiReduc']
+    zerothresh = alldata['algo_data']['zerothresh']
+    cut_method = alldata['cut_data']['cut_method']
+
     # Store iteration
     end_iter_time = time.time()
     alldata['algo_data'][iteration]['cost'] = cost
@@ -235,14 +299,17 @@ def drsk_algoLoop(alldata):
     if alldata['breakpoints']: breakexit('Iteration results')
 
     # Convergence check
-    if Phi_max <= zerothresh or (Phi_max - Phi_L) / Phi_max <= relative_tol:
-        log.joint("CONVERGED: achieved relative tolerance\n")
+    if Phi_max <= Phi_L + tol_abs:
+        log.joint("CONVERGED: achieved absolute tolerance\n")
         stopping_flag = 1
+    elif Phi_max <= zerothresh or (Phi_max - Phi_L) / Phi_max <= tol_rel:
+        log.joint("CONVERGED: achieved relative tolerance\n")
+        stopping_flag = 2
 
     # Early convergence check
     if Phi_max <= Phi_reduction_goal * alldata['algo_data'][0]['Phi_max']:
         log.joint("CONVERGED: reduced Phi_max by sufficient amount\n")
-        stopping_flag = 2
+        stopping_flag = 3
 
     # Terminate if solver takes too long
     if solvecode:
@@ -256,17 +323,13 @@ def drsk_algoLoop(alldata):
         if alldata['breakpoints']: breakexit('Computed cut. Run next iteration?')
         # Terminate if cuts don't cut
         if max_violation < zerothresh:
-            stopping_flag = 3
+            stopping_flag = 4
 
     # If converged already, log and return
     if stopping_flag != 0:
         end_algo_time = time.time()
         elapsed_time = end_algo_time - start_algo_time
         return logResults(alldata, iteration, elapsed_time, stopping_flag)
-
-    # Set Theta using nominal solution if Theta set to auto
-    if alldata['prob_data']['autoTheta']:
-        setTheta(alldata, cost, Phi_max)
 
 
     ###### Algorithm loop ######
@@ -302,9 +365,13 @@ def drsk_algoLoop(alldata):
         if alldata['breakpoints']: breakexit('Iteration results')
 
         # 6. Convergence check
-        if Phi_max <= zerothresh or (Phi_max - Phi_L) / Phi_max <= relative_tol:
-            log.joint("CONVERGED: achieved relative tolerance\n")
+        if Phi_max <= Phi_L + tol_abs:
+            log.joint("CONVERGED: achieved absolute tolerance\n")
             stopping_flag = 1
+            break
+        elif Phi_max <= zerothresh or (Phi_max - Phi_L) / Phi_max <= tol_rel:
+            log.joint("CONVERGED: achieved relative tolerance\n")
+            stopping_flag = 2
             break
 
         # Early convergence check

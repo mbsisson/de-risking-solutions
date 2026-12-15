@@ -8,7 +8,7 @@
 # - drsk_init_cuts: add cut parameters, sets, variables, constraints, and objective term to AMPL model, and write resulting model to new file with '_cuts' appended to name
 #
 # Blake Sisson mbs2246@columbia.edu
-# 12/09/2026
+# 12/15/2026
 ###############################################################################
 import re
 import sympy as sp
@@ -324,6 +324,7 @@ def drsk_readandstore_model(alldata):
     log = alldata['log'] 
     loud = alldata['loud']
     ampl = alldata['algo_data']["ampl"]
+    log.joint("Reading model and storing structure using AMPL\n")
 
     # Set display precision to most precise
     ampl.set_option("gurobi_auxfiles", "rc")
@@ -343,10 +344,6 @@ def drsk_readandstore_model(alldata):
         var_idx = int(match.group())
         variables[var_name] = var_idx
 
-    # Save and display variables
-    alldata['prob_data']['variables'] = variables
-    log.joint("Num of variables = " + str(len(variables)) + "\n")
-
     # Retrieve problem data and structure of risky coefficients
     constraints = []
     features = []
@@ -365,12 +362,14 @@ def drsk_readandstore_model(alldata):
         if all_constr_data[constr_name]['isfeature']:
             features.append(constr_name)
 
-    # Save and display constraints and features
+    # Save and display variables, constraints, and features
+    alldata['prob_data']['variables'] = variables
     alldata['prob_data']['constraints'] = constraints
     alldata['struct_data']['features'] = features
+    log.joint("Num of variables = " + str(len(variables)) + "\n")
     log.joint("Num of constraints = " + str(len(constraints)) + "\n")
     log.joint("Num of features = " + str(len(features)) + "\n")
-    log.joint("Retrieved problem data and structure\n")
+    log.joint("Done reading model and storing structure data using AMPL\n")
 
 
 def drsk_read_model(alldata):
@@ -383,6 +382,7 @@ def drsk_read_model(alldata):
     """
     log = alldata['log']
     ampl = alldata['algo_data']["ampl"]
+    log.joint("Reading model using AMPL\n")
 
     # Read modfile with AMPL
     ampl.read(alldata['MODFILE'])
@@ -398,16 +398,15 @@ def drsk_read_model(alldata):
         var_idx = int(match.group())
         variables[var_name] = var_idx
 
-    # Save and display variables
-    alldata['prob_data']['variables'] = variables
-    log.joint("Num of variables = " + str(len(variables)) + "\n")
-
     # Retrieve constraints
     constraints = [constr_name for constr_name, _ in ampl.get_constraints()]
 
-    # Save and display constraints and features
+    # Save and display variables and constraints
+    alldata['prob_data']['variables'] = variables
     alldata['prob_data']['constraints'] = constraints
+    log.joint("Num of variables = " + str(len(variables)) + "\n")
     log.joint("Num of constraints = " + str(len(constraints)) + "\n")
+    log.joint("Done reading model using AMPL\n")
 
 
 def drsk_init_cuts(alldata):

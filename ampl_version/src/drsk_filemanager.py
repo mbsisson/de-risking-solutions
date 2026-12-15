@@ -11,7 +11,7 @@
 #   - drsk_write_solfile: writes solution file
 #
 # Blake Sisson mbs2246@columbia.edu
-# 12/09/2026
+# 12/15/2026
 ###############################################################################
 import sys
 import json
@@ -179,7 +179,8 @@ def drsk_read_paramfile(log, filename):
     cut_phiThresh = 'None'
     cut_method = 'None'
     maxcuts = 'None'
-    tol = 'None'
+    tol_rel = 'None'
+    tol_abs = 'None'
     maxits = 'None'
     PhiReduc = 'None'
     zerothresh = 'None'
@@ -213,7 +214,7 @@ def drsk_read_paramfile(log, filename):
             elif word == 'phi_scale':
                 phi_scale = thisline[1]
             elif word == 'alpha':
-                alpha = float(thisline[1])
+                alpha = thisline[1]
             elif word == 'decimal_risk_thresh':
                 decimal_risk_thresh = int(thisline[1])
             elif word == 'ncuts_add':
@@ -224,8 +225,10 @@ def drsk_read_paramfile(log, filename):
                 cut_method = thisline[1]
             elif word == 'maxcuts':
                 maxcuts = int(thisline[1])
-            elif word == 'tol':
-                tol = float(thisline[1])
+            elif word == 'tol_rel':
+                tol_rel = float(thisline[1])
+            elif word == 'tol_abs':
+                tol_abs = thisline[1]
             elif word == 'maxits':
                 maxits = int(thisline[1])
             elif word == 'PhiReduc':
@@ -266,7 +269,8 @@ def drsk_read_paramfile(log, filename):
               ('cut_phiThresh', cut_phiThresh),
               ('cut_method', cut_method),
               ('maxcuts', maxcuts),
-              ('tol', tol),
+              ('tol_rel', tol_rel),
+              ('tol_abs', tol_abs),
               ('maxits', maxits),
               ('PhiReduc', PhiReduc),
               ('zerothresh', zerothresh),

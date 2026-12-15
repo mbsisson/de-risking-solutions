@@ -6,7 +6,7 @@
 # - store_risky_instance: helper function for storing risky coefficient instances in structure data
 #
 # Blake Sisson mbs2246@columbia.edu
-# 12/09/2026
+# 12/015/2026
 ###############################################################################
 import gurobipy as gp
 from decimal import Decimal
@@ -30,7 +30,8 @@ def store_risky_instance(log, loud, structure, coeff, constr_name, degree, var_n
     degree : str
         The degree of the term ('linear' or 'quad').
     var_nomial : str or tuple
-        The variable name (for linear) or a tuple of variable names (for quadratic) associated"""
+        The variable name (for linear) or a tuple of variable names (for quadratic) associated
+    """
     unsigned_coeff = abs(coeff)
     sign = 1 if coeff > 0.0 else -1
     
@@ -60,20 +61,17 @@ def store_risky_instance(log, loud, structure, coeff, constr_name, degree, var_n
             log.joint('    + coeff %g of var (%s,%s) in constr %s is deemed risky\n'%(coeff, var_nomial[0], var_nomial[1], constr_name))
 
 
-# =============================================================================
-# STORE LP
-# =============================================================================
-
 def drsk_store_model(alldata):
     """Store all model data (both linear and quadratic) for LP.
     
     Parameters
     ----------
     alldata : dict
-        Dictionary of all data."""
+        Dictionary of all data.
+    """
     retcode = 0
     log = alldata['log']    
-    log.joint('Now storing LP data.\n')
+    log.joint('Storing structure data using Gurobi\n')
 
     # Read lpfile into Gurobi
     log.joint('Reading LP into Gurobi %s.\n' % alldata['LPFILE'])
@@ -90,6 +88,10 @@ def drsk_store_model(alldata):
     log.joint('Quad constraints read with code %d.\n'%retcode) 
     if retcode != 0: return retcode
 
+    log.joint("Num of features = " + str(len(alldata['struct_data']['features'])) + "\n")
+    log.joint('Done storing structure data using Gurobi\n')
+    return retcode
+
 
 def drsk_storequadconstraints(alldata):
     """Store all data for quadratic constraints.
@@ -97,7 +99,8 @@ def drsk_storequadconstraints(alldata):
     Parameters
     ----------
     alldata : dict
-        Dictionary of all data."""
+        Dictionary of all data.
+    """
     retcode = 0
     log = alldata['log']
     loud = alldata['loud']

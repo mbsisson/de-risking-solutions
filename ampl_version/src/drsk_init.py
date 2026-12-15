@@ -10,7 +10,7 @@
 # - drsk_initialize: initializes all data for algorithm
 #
 # Blake Sisson mbs2246@columbia.edu
-# 12/10/2026
+# 12/15/2026
 ###############################################################################
 from amplpy import AMPL
 from drsk_solve import drsk_set_soln, drsk_check_soln, drsk_runSolver, drsk_runSolver_knitro
@@ -28,22 +28,18 @@ def drsk_init_params(alldata, params):
     params : dict
         Dictionary of parameters.
     """
-    # Initialize prob data
-    alldata['prob_data'] = {}                           # All problem related data stored here
-    alldata['prob_data']['lam_hi'] = params['lam_hi']   # Lambda hi parameter for choosing Theta automatically
-    alldata['prob_data']['lam_lo'] = params['lam_lo']   # Lambda hi parameter for choosing Theta automatically
-    alldata['prob_data']['xi'] = params['xi']           # Xi parameter for choosing Theta automatically
-    alldata['prob_data']['sqrt_xi'] = params['sqrt_xi'] # Sqrt Xi parameter for choosing Theta automatically (independent of xi for flexibility)
-    alldata['prob_data']['constraints'] = []            # List of all constraints
-    alldata['prob_data']['variables'] = {}              # Dictionary: variable name --> variable index (exluding artifical and dummy)
-    alldata['prob_data']['all_constr_data'] = {}        # Dictionary: constraint name --> constraint data
-    alldata['prob_data']['gurobimodel'] = None          # Gurobi object
-    if params['theta'] == 'auto':                       # Theta is to be set automatically
-        alldata['prob_data']['autoTheta'] = 1          
-        alldata['prob_data']['Theta'] = 0.0
-    else:                                               # Theta is to set to value provided
-        alldata['prob_data']['autoTheta'] = 0
-        alldata['prob_data']['Theta'] = float(params['theta'])
+    # All problem related data stored here
+    prob_data = alldata['prob_data'] = {}
+
+    prob_data['Theta'] = float(params['theta']) if params['theta'] != 'auto' else 'auto'  # risk-aversion parameter
+    prob_data['lam_hi'] = params['lam_hi']   # Lambda hi parameter for choosing Theta automatically
+    prob_data['lam_lo'] = params['lam_lo']   # Lambda hi parameter for choosing Theta automatically
+    prob_data['xi'] = params['xi']           # Xi parameter for choosing Theta automatically
+    prob_data['sqrt_xi'] = params['sqrt_xi'] # Sqrt Xi parameter for choosing Theta automatically (independent of xi for flexibility)
+    prob_data['constraints'] = []            # List of all constraints
+    prob_data['variables'] = {}              # Dictionary: variable name --> variable index (exluding artifical and dummy)
+    prob_data['all_constr_data'] = {}        # Dictionary: constraint name --> constraint data
+    prob_data['gurobimodel'] = None          # Gurobi object
 
 
 def drsk_init_structureData(alldata, params):
@@ -116,7 +112,8 @@ def drsk_init_cutData(alldata, params, log):
 
 
 def drsk_init_algoData(alldata, params):
-    """Initialize algorithm data (Note: extra greedy specific algo data defined in greedy Phi method)
+    """Initialize algorithm data (Note: extra greedy specific algo data defined in greedy Phi method).
+    Some parameters have automatic option, in which case are set during 0th iteration of algorithm.
 
     Parameters
     ----------
@@ -125,32 +122,32 @@ def drsk_init_algoData(alldata, params):
     params : dict
         Dictionary of parameters.
     """
-    alldata['algo_data'] = {}                                               # All algorithm related data stored here
-    alldata['algo_data']['ampl'] = AMPL()                                   # AMPL object  
-    alldata['algo_data']['alpha'] = params['alpha']                         # alpha value (for softmax)
-    alldata['algo_data']['phi_scale'] = params['phi_scale']                 # phi scale value, for scaling phi
-    alldata['algo_data']['solver'] = params['solver']                       # Solver to use
-    alldata['algo_data']['soln_vector_dict'] = {}                           # Solution dcitonary: variable name --> value
-    alldata['algo_data']['all_vars'] = {}                                   # Dictionary of all variables (including artifical and dummy)
-    alldata['algo_data']['Phi_L'] = 0.0                                     # Phi_L variable value
-    alldata['algo_data']['Phi_max'] = 0.0                                   # Phi max of current solution
-    alldata['algo_data']['cost'] = 0.0                                      # Cost value in objective
-    alldata['algo_data']['iteration'] = 0                                   # Iteration number
-    alldata['algo_data']['tol'] = params['tol']                             # Relative convergence tolerance
-    alldata['algo_data']['maxits'] = params['maxits']                       # Maximum number of iterations
-    alldata['algo_data']['PhiReduc'] = params['PhiReduc']                   # Percent Phi reduction for early convergence
-    alldata['algo_data']['zerothresh'] = params['zerothresh']               # Tolerance for float to be considered zero
-    alldata['algo_data']['solve_time_limit'] = params['solve_time_limit']   # Maximum solver time limit, if reached the algorithm exits
-    alldata['algo_data']['solve_soln_limit'] = params['solve_soln_limit']   # Maximum solver solution limit, if reached the algorithm exits
-    alldata['algo_data']['soln_provided'] = 0                               # Whether an initial solution is provided
-    alldata['algo_data']['init_soln_dict'] = {}                             # Initial solution dictionary: variable name --> value
-    alldata['algo_data']['ref_soln_dict'] = {}                              # Reference solution dictionary: variable name --> value (including Phi_L and Phi_max)
-    alldata['algo_data']['all_phi_data'] = {}                               # Save phi data for each z variable. Dict: zvar name --> (dictionary: maxPhi, argmax_feat, argmax_zsign, coeff)
-                                                                            #                                          'sorted_zvars' --> list of zvars sorted by corresponding maxphi in descending order
-    if params['solve_wrapper'] == 'knitro_options':
-        alldata['algo_data']['solve_wrapper'] = drsk_runSolver_knitro
-    else:
-        alldata['algo_data']['solve_wrapper'] = drsk_runSolver
+    # All algorithm related data stored here
+    algo_data = alldata['algo_data'] = {}
+                                         
+    algo_data['ampl'] = AMPL()                                   # AMPL object
+    algo_data['alpha'] = float(params['alpha']) if params['alpha'] != 'auto' else 'auto'  # alpha value (exponential scalar)
+    algo_data['phi_scale'] = params['phi_scale']                 # phi scale value, for scaling phi
+    algo_data['solver'] = params['solver']                       # Solver to use
+    algo_data['soln_vector_dict'] = {}                           # Solution dcitonary: variable name --> value
+    algo_data['all_vars'] = {}                                   # Dictionary of all variables (including artifical and dummy)
+    algo_data['Phi_L'] = 0.0                                     # Phi_L variable value
+    algo_data['Phi_max'] = 0.0                                   # Phi max of current solution
+    algo_data['cost'] = 0.0                                      # Cost value in objective
+    algo_data['iteration'] = 0                                   # Iteration number
+    algo_data['tol_rel'] = params['tol_rel']                     # Relative convergence tolerance
+    algo_data['tol_abs'] = float(params['tol_abs']) if params['tol_abs'] != 'auto' else 'auto'  # Absolute convergence tolerance
+    algo_data['maxits'] = params['maxits']                       # Maximum number of iterations
+    algo_data['PhiReduc'] = params['PhiReduc']                   # Percent Phi reduction for early convergence
+    algo_data['zerothresh'] = params['zerothresh']               # Tolerance for float to be considered zero
+    algo_data['solve_time_limit'] = params['solve_time_limit']   # Maximum solver time limit, if reached the algorithm exits
+    algo_data['solve_soln_limit'] = params['solve_soln_limit']   # Maximum solver solution limit, if reached the algorithm exits
+    algo_data['soln_provided'] = 0                               # Whether an initial solution is provided
+    algo_data['init_soln_dict'] = {}                             # Initial solution dictionary: variable name --> value
+    algo_data['ref_soln_dict'] = {}                              # Reference solution dictionary: variable name --> value (including Phi_L and Phi_max)
+    algo_data['all_phi_data'] = {}                               # phi data for each z var. Dict: zvar name --> (dict: maxPhi, argmax_feat, argmax_zsign, coeff)
+                                                                 #                                'sorted_zvars' --> list of zvars sorted by corresponding maxphi in descending order
+    algo_data['solve_wrapper'] = drsk_runSolver if params['solve_wrapper'] != 'knitro_options' else drsk_runSolver_knitro
 
 
 def drsk_init_solver(alldata, log):
